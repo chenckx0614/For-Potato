@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#fcfaf4" />
-  <meta name="description" content="轻点贴纸拆开手绘圣诞贺卡，为你一笔一划生长出一棵油画棒手绘圣诞树。" />
+  <meta name="description" content="轻点贴纸拆开圣诞贺卡，为你点亮一棵温暖的圣诞树。" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Merry Christmas · 一封手绘圣诞贺卡" />
-  <meta property="og:description" content="拆开这封暖暖的手绘圣诞来信，看一棵彩色油画棒圣诞树在画纸上慢慢生长。" />
+  <meta property="og:title" content="For Potato" />
+  <meta property="og:description" content="拆开这封暖暖的圣诞来信，看一棵圣诞树在画纸上慢慢生长。" />
+  <link rel="preload" as="audio" href="./Last%20Christmas.mp3" type="audio/mpeg" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fcf9f2'/%3E%3Cpolygon points='32,6 35,14 43,14 36.5,19 39,27 32,22 25,27 27.5,19 21,14 29,14' fill='%235b93c9' stroke='%233d6fa1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M32 20 L46 37 L40 37 L51 50 L13 50 L24 37 L18 37 Z' fill='%234a9453'/%3E%3Crect x='28' y='50' width='8' height='8' rx='1.5' fill='%237e4527'/%3E%3Ccircle cx='28' cy='38' r='2.6' fill='%23f7dc66'/%3E%3Ccircle cx='38' cy='43' r='2.4' fill='%23cf392c'/%3E%3C/svg%3E" />
-  <title>Merry Christmas · 手绘圣诞来信</title>
+  <title>For Potato</title>
   <style>
     :root {
       --paper-bg: #fdfbf6;
@@ -1034,8 +1035,8 @@
   <!-- 封面：手绘水彩纸圣诞信封 -->
   <section id="envelope-stage" class="envelope-stage">
     <div class="cover-greeting">
-      <div class="en-sub">Hand-Painted Christmas</div>
-      <div class="cn-title">有一封给你的手绘圣诞贺卡</div>
+      <div class="en-sub">Merry Christmas</div>
+      <div class="cn-title">有一封给你的圣诞贺卡</div>
       <div class="cover-divider">
         <span class="dash-line"></span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#f7de68" stroke="#e2a83b" stroke-width="1.3" stroke-linejoin="round">
@@ -1045,7 +1046,7 @@
       </div>
     </div>
 
-    <div id="envelope-wrap" class="envelope-wrap" role="button" aria-label="拆开手绘圣诞贺卡">
+    <div id="envelope-wrap" class="envelope-wrap" role="button" aria-label="拆开圣诞贺卡">
       <div class="envelope-shadow"></div>
       <div class="envelope-lining"></div>
       <div id="envelope-letter-peek" class="envelope-letter-peek" aria-hidden="true">
@@ -1300,6 +1301,8 @@
         this.customUrl = (AUDIO_CONFIG.customAudioUrl || "").trim();
         this.useCustomAudio = Boolean(this.customUrl);
         this.customAudioBypassed = false;
+        this.audioSourceConnected = false;
+        this.customAudioFailed = false;
         this.isPlaying = false;
         this.isMuted = false;
         this.timerId = null;
@@ -1585,32 +1588,69 @@
         }
       }
 
-      startCustomAudio() {
-        if (!this.customUrl || this.audioEl) return false;
+      // 页面一打开就在后台静默预加载音频（点击拆信时直接无缝起播，告别首播卡顿）
+      preloadCustomAudio() {
+        if (!this.customUrl || this.audioEl || this.customAudioFailed) return;
         try {
           const audio = new Audio();
-          audio.src = this.customUrl;
-          audio.loop = AUDIO_CONFIG.loop !== false;
           audio.preload = "auto";
+          audio.loop = AUDIO_CONFIG.loop !== false;
           audio.playsInline = true;
+          audio.volume = 0;
+          audio.src = this.customUrl;
+
+          audio.addEventListener("error", () => {
+            this.customAudioFailed = true;
+            this.useCustomAudio = false;
+            this.audioEl = null;
+            if (this.isPlaying) {
+              this.clearFadeInTimer();
+              this.isPlaying = false;
+              this.startSynthLoop();
+            }
+          }, { once: true });
+
+          this.audioEl = audio;
+          audio.load();
+        } catch (_) {
+          this.useCustomAudio = false;
+        }
+      }
+
+      startCustomAudio() {
+        if (!this.customUrl || this.customAudioFailed) return false;
+        try {
+          if (!this.audioEl) {
+            this.preloadCustomAudio();
+          }
+          const audio = this.audioEl;
+          if (!audio) return false;
+
           const vol = AUDIO_CONFIG.volume ?? 0.72;
           const fadeSec = AUDIO_CONFIG.fadeInDuration ?? 3.8;
-          audio.volume = 0;
+          audio.loop = AUDIO_CONFIG.loop !== false;
 
           const isFileProtocol = window.location && window.location.protocol === "file:";
-          if (!isFileProtocol && this.ctx && this.analyser && typeof this.ctx.createMediaElementSource === "function") {
-            try {
-              const source = this.ctx.createMediaElementSource(audio);
-              this.customGain = this.ctx.createGain();
-              this.customGain.gain.value = 0.0001;
-              source.connect(this.customGain);
-              this.customGain.connect(this.analyser);
-              audio.volume = 1;
-            } catch (_) {
+          if (!this.audioSourceConnected) {
+            if (!isFileProtocol && this.ctx && this.analyser && typeof this.ctx.createMediaElementSource === "function") {
+              try {
+                const source = this.ctx.createMediaElementSource(audio);
+                this.customGain = this.ctx.createGain();
+                this.customGain.gain.value = 0.0001;
+                source.connect(this.customGain);
+                this.customGain.connect(this.analyser);
+                audio.volume = 1;
+                this.audioSourceConnected = true;
+              } catch (_) {
+                this.customAudioBypassed = true;
+              }
+            } else {
               this.customAudioBypassed = true;
             }
-          } else {
-            this.customAudioBypassed = true;
+          }
+
+          if (!this.customGain) {
+            audio.volume = 0;
           }
 
           this.hasStartedFadeIn = false;
@@ -1619,19 +1659,8 @@
             this.hasStartedFadeIn = true;
             this.runFadeIn(vol, fadeSec, false);
           };
-          audio.addEventListener("playing", triggerFirstFadeIn);
+          audio.addEventListener("playing", triggerFirstFadeIn, { once: true });
 
-          audio.addEventListener("error", () => {
-            this.clearFadeInTimer();
-            this.useCustomAudio = false;
-            this.audioEl = null;
-            this.customGain = null;
-            this.customAudioBypassed = false;
-            this.isPlaying = false;
-            this.startSynthLoop();
-          });
-
-          this.audioEl = audio;
           const p = audio.play();
           if (p && typeof p.then === "function") {
             p.then(() => {
@@ -4297,7 +4326,7 @@
           this.spawnPastelConfetti(Math.random() * this.width, Math.random() * this.height * 0.4, 3);
         }
         this.audio.playStarFanfare();
-        if (this.onToast) this.onToast("❄️ 摇出了一场温柔的手绘小雪");
+        if (this.onToast) this.onToast("❄️ 摇出了一场温柔的小雪");
       }
 
       bindEvents() {
@@ -4456,6 +4485,8 @@
       resetHandTitle();
 
       const audio = new ChristmasAudioEngine();
+      // 进入页面后立即在后台静默预加载音乐，点击拆信瞬间秒开不卡顿
+      audio.preloadCustomAudio();
       const engine = new HandDrawnTreeEngine(canvas, audio, showMagicToast);
 
       let hasGrownOnce = false;
@@ -4464,7 +4495,7 @@
 
       const GESTURE_TIPS = [
         "轻点树顶蓝星放烟花 · 轻点枝叶摇响小彩球",
-        "在空白画纸上点一点 · 添一朵手绘小烟花",
+        "在空白画纸上点一点 · 添一朵小烟花",
         "手指滑过画纸 · 留下彩色蜡笔小星屑"
       ];
       let tipIdx = 0;
