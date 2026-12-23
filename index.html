@@ -1,0 +1,4708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#fcfaf4" />
+  <meta name="description" content="轻点贴纸拆开手绘圣诞贺卡，为你一笔一划生长出一棵油画棒手绘圣诞树。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Merry Christmas · 一封手绘圣诞贺卡" />
+  <meta property="og:description" content="拆开这封暖暖的手绘圣诞来信，看一棵彩色油画棒圣诞树在画纸上慢慢生长。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fcf9f2'/%3E%3Cpolygon points='32,6 35,14 43,14 36.5,19 39,27 32,22 25,27 27.5,19 21,14 29,14' fill='%235b93c9' stroke='%233d6fa1' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M32 20 L46 37 L40 37 L51 50 L13 50 L24 37 L18 37 Z' fill='%234a9453'/%3E%3Crect x='28' y='50' width='8' height='8' rx='1.5' fill='%237e4527'/%3E%3Ccircle cx='28' cy='38' r='2.6' fill='%23f7dc66'/%3E%3Ccircle cx='38' cy='43' r='2.4' fill='%23cf392c'/%3E%3C/svg%3E" />
+  <title>Merry Christmas · 手绘圣诞来信</title>
+  <style>
+    :root {
+      --paper-bg: #fdfbf6;
+      --paper-warm: #f7f2e6;
+      --paper-card: #fffdf8;
+      --paper-edge: #e7dcc8;
+      --pine-deep: #2f6b3e;
+      --pine-mid: #4a9352;
+      --pine-soft: #7ebe79;
+      --trunk-brown: #7e4527;
+      --star-blue: #558ec4;
+      --star-blue-deep: #396c9e;
+      --berry-red: #cb3a2d;
+      --coral-soft: #e27262;
+      --butter-yellow: #f7de68;
+      --ink-main: #3c3229;
+      --ink-muted: #7a6b5c;
+      --ink-soft: #9a8c7c;
+      --hand-font: "Kaiti SC", "STKaiti", "KaiTi", "DFKai-SB", "BiauKai", "Hiragino Sans GB", "PingFang SC", "Microsoft YaHei", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: radial-gradient(circle at 50% 42%, #fffefa 0%, #fcfaf3 60%, #f5efe2 100%);
+      font-family: var(--hand-font);
+      color: var(--ink-main);
+      user-select: none;
+      -webkit-user-select: none;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* 主手绘画布：水彩纸肌理、飘落笔触雪花、逐笔生长的油画棒圣诞树、彩色烟花与点击涂鸦 */
+    #stage-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* 画纸柔暖边角暗晕（模拟厚实水彩卡片纸的自然光影） */
+    .paper-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 92% 88% at 50% 46%, transparent 62%, rgba(214, 198, 170, 0.19) 100%);
+    }
+
+    /* 右上角手绘贴纸风音乐按钮 */
+    .top-bar {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+      border: 2px solid rgba(52, 108, 65, 0.45);
+      background: rgba(255, 253, 247, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--pine-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 4px 12px rgba(105, 84, 58, 0.12),
+        2px 2px 0 rgba(74, 147, 82, 0.14);
+      transition: transform 0.22s ease, opacity 0.4s ease, border-color 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .icon-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.91);
+    }
+
+    .icon-btn.playing svg {
+      animation: noteBob 2.8s ease-in-out infinite;
+    }
+
+    @keyframes noteBob {
+      0%, 100% { transform: rotate(-6deg) translateY(0px); }
+      50% { transform: rotate(7deg) translateY(-1.5px); }
+    }
+
+    .icon-btn.muted {
+      color: rgba(122, 107, 92, 0.46);
+      border-color: rgba(122, 107, 92, 0.28);
+      box-shadow: 0 3px 8px rgba(105, 84, 58, 0.08);
+    }
+
+    .icon-btn.muted::after {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 2px;
+      background: rgba(203, 58, 45, 0.78);
+      transform: rotate(-42deg);
+      border-radius: 2px;
+    }
+
+    /* 轻量手账便签提示 */
+    .magic-toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 18px);
+      left: 50%;
+      transform: translate(-50%, -8px) rotate(-0.6deg);
+      z-index: 26;
+      padding: 7px 17px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(52, 108, 65, 0.42);
+      background: rgba(255, 252, 243, 0.94);
+      color: var(--pine-deep);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 6px 18px rgba(96, 77, 50, 0.12);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) rotate(-0.6deg);
+    }
+
+    /* ==================== 封面阶段：手工水彩画纸信封 ==================== */
+    .envelope-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-stage.opening .cover-greeting,
+    .envelope-stage.opening .tap-hint {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .envelope-stage.pulling-out .envelope-wrap {
+      transform: translateY(58px) scale(0.92);
+      opacity: 0;
+      transition: transform 0.58s cubic-bezier(0.32, 0, 0.25, 1), opacity 0.45s ease 0.1s;
+    }
+
+    .envelope-stage.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.94) translateY(20px);
+    }
+
+    .cover-greeting {
+      text-align: center;
+      margin-bottom: 30px;
+      animation: gentleFloat 4.2s ease-in-out infinite;
+    }
+
+    .cover-greeting .en-sub {
+      font-family: "Comic Sans MS", "Marker Felt", "Bradley Hand", "Segoe Print", cursive, sans-serif;
+      font-size: 13px;
+      color: var(--star-blue);
+      letter-spacing: 0.18em;
+      margin-bottom: 7px;
+    }
+
+    .cover-greeting .cn-title {
+      font-size: clamp(18px, 5.4vw, 24px);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--pine-deep);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .cover-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .cover-divider .dash-line {
+      width: 38px;
+      height: 0;
+      border-top: 2px dashed rgba(74, 147, 82, 0.38);
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* 手作水彩纸圣诞信封 */
+    .envelope-wrap {
+      position: relative;
+      width: min(86vw, 338px);
+      height: min(58vw, 228px);
+      perspective: 1000px;
+      cursor: pointer;
+      animation: floatEnvelope 4.6s ease-in-out infinite;
+      will-change: transform;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+    }
+
+    .envelope-wrap.opening {
+      animation: none;
+    }
+
+    /* 信封内衬背板（翻盖后呈现暖米纸内袋景深，信纸就在背板与前袋之间滑出） */
+    .envelope-lining {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px 16px 15px 13px;
+      background:
+        linear-gradient(180deg, #e7d4b3 0%, #dfc9a2 48%, #d8be92 100%);
+      border: 2.2px solid rgba(133, 98, 62, 0.36);
+      box-shadow: inset 0 10px 22px rgba(108, 84, 52, 0.16);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    @keyframes floatEnvelope {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(0.9deg); }
+    }
+
+    .envelope-shadow {
+      position: absolute;
+      bottom: -20px;
+      left: 7%;
+      width: 86%;
+      height: 22px;
+      background: radial-gradient(ellipse at center, rgba(112, 95, 72, 0.22) 0%, transparent 72%);
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    /* 拆封时从信封夹层里真实抽出的手绘信纸（始终不透明实体存在，物理藏在信封盖后，绝不突然淡入） */
+    .envelope-letter-peek {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 13%;
+      height: 84%;
+      border-radius: 14px 13px 10px 10px;
+      background:
+        radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.96) 0%, transparent 45%),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 24px,
+          rgba(130, 160, 134, 0.12) 24px,
+          rgba(130, 160, 134, 0.12) 25px
+        ),
+        linear-gradient(170deg, #fffefb 0%, #fdf9ee 62%, #f8f1e2 100%);
+      border: 2px solid rgba(64, 122, 72, 0.36);
+      box-shadow: 0 -6px 18px rgba(96, 78, 55, 0.16);
+      z-index: 3;
+      transform: translateY(0%) scale(0.98) rotate(0deg);
+      transform-origin: top center;
+      opacity: 1;
+      will-change: transform;
+      transition: transform 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 15px 18px 0;
+      pointer-events: none;
+    }
+
+    .envelope-letter-peek::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1.3px dashed rgba(74, 147, 82, 0.32);
+      border-radius: 9px;
+      pointer-events: none;
+    }
+
+    .peek-tag {
+      font-family: "Comic Sans MS", "Marker Felt", "Segoe Print", cursive, sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      color: var(--pine-deep);
+      margin-top: 2px;
+    }
+
+    .peek-divider {
+      width: 78%;
+      height: 0;
+      margin: 7px 0 11px;
+      border-top: 1.3px dashed rgba(126, 107, 84, 0.24);
+    }
+
+    .peek-lines {
+      width: 82%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .peek-lines span {
+      display: block;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(136, 124, 106, 0.16);
+    }
+
+    .peek-lines span.sal {
+      width: 44%;
+      height: 5px;
+      background: rgba(203, 58, 45, 0.28);
+      margin-bottom: 2px;
+    }
+
+    .peek-lines span.short { width: 62%; }
+
+    .envelope-wrap.opening .envelope-letter-peek {
+      transform: translateY(-54%) scale(1.01) rotate(-2deg);
+    }
+
+    .envelope-wrap.handoff .envelope-letter-peek {
+      visibility: hidden;
+    }
+
+    .envelope-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px 16px 15px 13px;
+      background: transparent;
+      border: 2.2px solid rgba(133, 98, 62, 0.44);
+      box-shadow:
+        0 18px 36px rgba(114, 92, 62, 0.18),
+        4px 5px 0 rgba(74, 147, 82, 0.13);
+      overflow: hidden;
+      z-index: 4;
+      pointer-events: none;
+      transition: border-color 0.28s ease;
+    }
+
+    /* 前袋折纸：用上方柔和 V 字开口露出抽出的真信纸（开口底尖 48%，确保信纸抽出时底边始终稳稳藏在袋内） */
+    .envelope-front-clip {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.52) 0%, transparent 55%),
+        linear-gradient(155deg, #fbf5e6 0%, #f3e7ce 62%, #ebd9b8 100%);
+      clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
+      z-index: 1;
+    }
+
+    .envelope-wrap.opening .envelope-body {
+      border-top-color: transparent;
+    }
+
+    /* 手绘绿色虚线缝边（随前袋 V 形裁切，翻盖抽信时不会悬空横跨信纸） */
+    .envelope-stitch-frame {
+      position: absolute;
+      inset: 9px;
+      border: 1.6px dashed rgba(63, 129, 71, 0.44);
+      border-radius: 9px;
+      pointer-events: none;
+      z-index: 5;
+      clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .envelope-stitch-frame::before {
+      content: "✦ Merry Christmas ✦";
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: "Comic Sans MS", "Marker Felt", "Segoe Print", cursive, sans-serif;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: rgba(50, 109, 66, 0.72);
+    }
+
+    /* 信封下方左右三角折纸纹理 */
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(31deg, rgba(235, 218, 188, 0.68) 47.5%, rgba(162, 130, 92, 0.24) 48%, transparent 48.8%),
+        linear-gradient(-31deg, rgba(240, 224, 195, 0.72) 47.5%, rgba(162, 130, 92, 0.24) 48%, transparent 48.8%);
+      z-index: 2;
+    }
+
+    /* 红白手绘糖果丝带 */
+    .envelope-twine {
+      position: absolute;
+      top: 56%;
+      left: 0;
+      right: 0;
+      height: 11px;
+      transform: translateY(-50%);
+      background: repeating-linear-gradient(
+        -45deg,
+        #d84b3c 0px,
+        #d84b3c 7px,
+        #fffaf0 7px,
+        #fffaf0 13px
+      );
+      border-top: 1px solid rgba(168, 52, 40, 0.35);
+      border-bottom: 1px solid rgba(168, 52, 40, 0.35);
+      opacity: 0.88;
+      z-index: 4;
+      transition: opacity 0.35s ease;
+    }
+
+    .envelope-wrap.opening .envelope-twine {
+      opacity: 0;
+    }
+
+    /* 封面四角手绘小冬青与松叶涂鸦 */
+    .envelope-doodle {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .envelope-doodle.tl { top: 13px; left: 14px; }
+    .envelope-doodle.tr { top: 13px; right: 14px; transform: scaleX(-1); }
+
+    /* 信封上盖（预提升合成层避免 3D 翻盖瞬间闪烁） */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 61%;
+      background: linear-gradient(180deg, #fdf8ec 0%, #f0e1c4 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 98%);
+      transform-origin: top center;
+      transform: rotateX(0deg) translateZ(0);
+      will-change: transform;
+      backface-visibility: visible;
+      transition: transform 0.56s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.22s;
+      z-index: 7;
+      box-shadow: 0 4px 10px rgba(120, 94, 62, 0.14);
+    }
+
+    .envelope-flap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-top: 2px solid rgba(133, 98, 62, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 65%);
+      clip-path: polygon(4px 3px, calc(100% - 4px) 3px, 50% 91%);
+      pointer-events: none;
+    }
+
+    .envelope-wrap.opening .envelope-flap {
+      transform: rotateX(176deg);
+      z-index: 0;
+    }
+
+    /* 封口：致敬参考图树顶的手绘蓝黄五角星贴纸印章 */
+    .star-sticker-seal {
+      position: absolute;
+      top: 56%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-5deg);
+      width: 72px;
+      height: 72px;
+      z-index: 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.32s ease;
+      filter: drop-shadow(0 5px 10px rgba(84, 68, 48, 0.22));
+    }
+
+    .star-sticker-seal::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px dashed rgba(85, 142, 196, 0.55);
+      animation: sealRingPulse 2.5s ease-out infinite;
+    }
+
+    .envelope-wrap.opening .star-sticker-seal {
+      transform: translate(-50%, -50%) scale(1.36) rotate(12deg);
+      opacity: 0;
+    }
+
+    @keyframes sealRingPulse {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      78% { transform: scale(1.34); opacity: 0; }
+      100% { transform: scale(1.34); opacity: 0; }
+    }
+
+    .tap-hint {
+      margin-top: 36px;
+      font-size: 14.5px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: breatheText 2.5s ease-in-out infinite;
+    }
+
+    @keyframes breatheText {
+      0%, 100% { opacity: 0.56; }
+      50% { opacity: 1; }
+    }
+
+    /* ==================== 第一幕：手绘风贺卡信笺 ==================== */
+    .card-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(env(safe-area-inset-top, 0px) + 20px) 18px calc(env(safe-area-inset-bottom, 0px) + 20px);
+      background: rgba(244, 237, 224, 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, background-color 0.52s ease, backdrop-filter 0.52s ease;
+    }
+
+    .card-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+      background: rgba(244, 237, 224, 0.58);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    /* 抽信交接瞬间：信纸本身保持 100% 实色不透明无重影，只让背景柔雾慢慢浮起 */
+    .card-modal.instant-handoff {
+      transition: background-color 0.52s ease, backdrop-filter 0.52s ease;
+    }
+
+    .letter-card {
+      position: relative;
+      width: min(calc(100vw - 32px), 378px);
+      max-height: 87dvh;
+      border-radius: 20px 18px 22px 17px;
+      background:
+        radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.95) 0%, transparent 45%),
+        radial-gradient(circle at 88% 92%, rgba(247, 222, 104, 0.14) 0%, transparent 45%),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 31px,
+          rgba(130, 160, 134, 0.11) 31px,
+          rgba(130, 160, 134, 0.11) 32px
+        ),
+        linear-gradient(170deg, #fffefb 0%, #fdf9ee 56%, #f8f1e2 100%);
+      color: var(--ink-main);
+      padding: 28px 25px 22px;
+      border: 2.2px solid rgba(64, 122, 72, 0.36);
+      box-shadow:
+        0 24px 56px rgba(96, 78, 55, 0.22),
+        5px 6px 0 rgba(74, 147, 82, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transform: translateY(30px) scale(0.93) rotate(-1deg);
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+      transform-origin: top center;
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+    }
+
+    .card-modal.active .letter-card {
+      transform: translate(0px, 0px) scale(1) rotate(0deg);
+    }
+
+    .card-modal.pulling-init .letter-card {
+      transition: none !important;
+    }
+
+    .card-modal.pulling-init .washi-tape {
+      opacity: 0;
+      transition: none;
+    }
+
+    .washi-tape {
+      transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card-modal.tape-waiting .washi-tape.left {
+      opacity: 0;
+      transform: rotate(-19deg) translateY(-16px) scale(0.82);
+    }
+
+    .card-modal.tape-waiting .washi-tape.right {
+      opacity: 0;
+      transform: rotate(17deg) translateY(-16px) scale(0.82);
+    }
+
+    .card-modal.dissolving .letter-card {
+      transform: translateY(38px) scale(0.26) rotate(4deg);
+      opacity: 0;
+      transition: transform 0.58s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.5s ease;
+    }
+
+    /* 贺卡柔和收起退场（保持原本信纸质感，直接让手绘小黄星从卡片中央轻盈飞出） */
+    .card-modal.folding-to-star {
+      background: rgba(244, 237, 224, 0) !important;
+      backdrop-filter: blur(0px) !important;
+      -webkit-backdrop-filter: blur(0px) !important;
+      pointer-events: none;
+      transition: background-color 0.36s ease, backdrop-filter 0.36s ease;
+    }
+
+    .card-modal.folding-to-star .letter-card {
+      transform-origin: center center;
+      transform: translateY(14px) scale(0.84) rotate(-1.5deg);
+      opacity: 0;
+      transition:
+        transform 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.28s ease;
+    }
+
+    /* 手账和纸胶带装饰（左上 & 右上） */
+    .washi-tape {
+      position: absolute;
+      width: 64px;
+      height: 20px;
+      top: -9px;
+      z-index: 6;
+      border-radius: 3px;
+      opacity: 0.85;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(96, 78, 55, 0.12);
+    }
+
+    .washi-tape.left {
+      left: 22px;
+      transform: rotate(-14deg);
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(126, 178, 223, 0.72) 0px,
+        rgba(126, 178, 223, 0.72) 6px,
+        rgba(255, 252, 244, 0.82) 6px,
+        rgba(255, 252, 244, 0.82) 12px
+      );
+    }
+
+    .washi-tape.right {
+      right: 22px;
+      transform: rotate(12deg);
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(235, 146, 134, 0.72) 0px,
+        rgba(235, 146, 134, 0.72) 6px,
+        rgba(252, 232, 136, 0.76) 6px,
+        rgba(252, 232, 136, 0.76) 12px
+      );
+    }
+
+    .letter-border {
+      position: absolute;
+      inset: 9px;
+      border: 1.5px dashed rgba(74, 147, 82, 0.34);
+      border-radius: 13px;
+      pointer-events: none;
+    }
+
+    .letter-ornament {
+      text-align: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px dashed rgba(126, 107, 84, 0.22);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .letter-ornament .tag {
+      display: block;
+      font-family: "Comic Sans MS", "Marker Felt", "Segoe Print", cursive, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--pine-deep);
+      margin-top: 2px;
+    }
+
+    .letter-content {
+      position: relative;
+      z-index: 2;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 4px 6px 6px;
+      max-height: 57dvh;
+      scrollbar-width: thin;
+    }
+
+    .letter-content::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .letter-content::-webkit-scrollbar-thumb {
+      background: rgba(74, 147, 82, 0.32);
+      border-radius: 3px;
+    }
+
+    .letter-line {
+      opacity: 0;
+      transform: translateY(9px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .letter-line.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .letter-salutation {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--berry-red);
+      margin-bottom: 13px;
+      letter-spacing: 0.04em;
+      padding-left: 11px;
+      border-left: 3px solid var(--pine-soft);
+      border-radius: 2px;
+    }
+
+    .letter-paragraph {
+      font-size: 15.2px;
+      line-height: 1.78;
+      color: var(--ink-main);
+      margin-bottom: 10px;
+      text-align: justify;
+      letter-spacing: 0.03em;
+    }
+
+    .letter-signoff {
+      margin-top: 12px;
+      text-align: right;
+      font-size: 13.5px;
+      line-height: 1.66;
+      color: var(--ink-muted);
+    }
+
+    .letter-signoff strong {
+      display: block;
+      font-size: 16px;
+      color: var(--pine-deep);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .letter-actions {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1.5px dashed rgba(126, 107, 84, 0.2);
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .grow-tree-btn {
+      position: relative;
+      width: 100%;
+      padding: 13px 20px;
+      border: 2px solid #2b6138;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #4b9654 0%, #377c45 55%, #55a45b 100%);
+      color: #fffdf5;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow:
+        0 8px 20px rgba(47, 107, 62, 0.28),
+        0 3px 0 #265933;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.52s ease, transform 0.25s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+
+    .grow-tree-btn.ready {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .grow-tree-btn:active {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 4px 12px rgba(47, 107, 62, 0.22), 0 1px 0 #265933;
+    }
+
+    /* ==================== 第二、三幕：手写圣诞标题与简洁底部操作 ==================== */
+    .hand-title-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      padding: 0 20px;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+
+    .hand-title-wrap.visible {
+      opacity: 1;
+    }
+
+    .hand-title-wrap.visible .merry-svg {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .merry-svg {
+      width: min(72vw, 290px);
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.8));
+      transition: transform 0.22s ease;
+    }
+
+    .hand-title-wrap.visible .merry-svg:active {
+      transform: scale(0.96);
+    }
+
+    .merry-stroke {
+      fill: none;
+      stroke: #316d40;
+      stroke-width: 4.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .merry-dot {
+      fill: #316d40;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform: scale(0.2);
+    }
+
+    .merry-dot.drawn {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tree-subtitle {
+      margin-top: 4px;
+      font-size: 13.5px;
+      letter-spacing: 0.2em;
+      color: var(--ink-muted);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.85s ease 0.2s, transform 0.85s ease 0.2s;
+    }
+
+    .hand-title-wrap.subtitle-on .tree-subtitle {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tree-footer {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+      left: 0;
+      right: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .tree-footer.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .gesture-tip {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--ink-soft);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      min-height: 16px;
+    }
+
+    .gesture-tip.fading {
+      opacity: 0;
+    }
+
+    .footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill-btn {
+      padding: 8.5px 18px;
+      border-radius: 999px;
+      border: 1.8px solid rgba(50, 109, 66, 0.42);
+      background: rgba(255, 253, 246, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--pine-deep);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow:
+        0 5px 14px rgba(105, 84, 58, 0.11),
+        2px 2px 0 rgba(74, 147, 82, 0.13);
+      transition: transform 0.2s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+      background: #f3f9f1;
+      border-color: var(--pine-mid);
+    }
+
+    @media (max-height: 680px) {
+      .letter-card {
+        padding: 22px 20px 18px;
+      }
+      .letter-paragraph {
+        font-size: 14.5px;
+        line-height: 1.75;
+      }
+      .merry-svg {
+        width: min(68vw, 258px);
+      }
+      .tree-footer {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 主画布：手绘水彩纸 + 逐笔生长油画棒圣诞树 + 彩绘烟花与互动涂鸦 -->
+  <canvas id="stage-canvas"></canvas>
+  <div class="paper-vignette"></div>
+
+  <!-- 右上角音乐按钮 -->
+  <div class="top-bar">
+    <button id="music-btn" class="icon-btn playing" aria-label="切换背景音乐" title="背景音乐">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 轻提示便签 -->
+  <div id="magic-toast" class="magic-toast" aria-live="polite"></div>
+
+  <!-- 封面：手绘水彩纸圣诞信封 -->
+  <section id="envelope-stage" class="envelope-stage">
+    <div class="cover-greeting">
+      <div class="en-sub">Hand-Painted Christmas</div>
+      <div class="cn-title">有一封给你的手绘圣诞贺卡</div>
+      <div class="cover-divider">
+        <span class="dash-line"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#f7de68" stroke="#e2a83b" stroke-width="1.3" stroke-linejoin="round">
+          <path d="M12 2.5L14.7 8.8L21.5 9.4L16.3 13.8L17.9 20.5L12 16.9L6.1 20.5L7.7 13.8L2.5 9.4L9.3 8.8Z"/>
+        </svg>
+        <span class="dash-line"></span>
+      </div>
+    </div>
+
+    <div id="envelope-wrap" class="envelope-wrap" role="button" aria-label="拆开手绘圣诞贺卡">
+      <div class="envelope-shadow"></div>
+      <div class="envelope-lining"></div>
+      <div id="envelope-letter-peek" class="envelope-letter-peek" aria-hidden="true">
+        <svg width="86" height="19" viewBox="0 0 138 28" fill="none">
+          <path d="M10 15 C24 12, 36 16, 48 14" stroke="#68ad6c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
+          <path d="M90 14 C102 16, 114 12, 128 15" stroke="#68ad6c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
+          <circle cx="53" cy="14" r="2.8" fill="#cf392c"/>
+          <circle cx="85" cy="14" r="2.8" fill="#cf392c"/>
+          <path d="M69 3 L72.3 10.6 L80.5 11.4 L74.3 16.7 L76.2 24.8 L69 20.4 L61.8 24.8 L63.7 16.7 L57.5 11.4 L65.7 10.6 Z"
+                fill="#6499cd" stroke="#3a6c9e" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M69 8.5 L70.7 12.6 L75 13 L71.7 15.8 L72.7 20 L69 17.7 L65.3 20 L66.3 15.8 L63 13 L67.3 12.6 Z"
+                fill="#fffdf2"/>
+        </svg>
+        <div class="peek-tag">SEASON'S GREETINGS</div>
+        <div class="peek-divider"></div>
+        <div class="peek-lines">
+          <span class="sal"></span>
+          <span></span>
+          <span class="short"></span>
+          <span></span>
+        </div>
+      </div>
+
+      <div class="envelope-body">
+        <div class="envelope-front-clip"></div>
+        <div class="envelope-pocket"></div>
+        <div class="envelope-twine"></div>
+        <div class="envelope-stitch-frame"></div>
+
+        <!-- 左上/右上小手绘松枝与小红果 -->
+        <svg class="envelope-doodle tl" width="36" height="28" viewBox="0 0 36 28" fill="none">
+          <path d="M4 18 C10 10, 19 8, 28 7" stroke="#3f854b" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M9 13 L14 6 M16 11 L21 4 M12 15 L19 16" stroke="#5da863" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="8" cy="19" r="3" fill="#cf392c"/>
+          <circle cx="14" cy="21" r="2.6" fill="#df4b3d"/>
+        </svg>
+        <svg class="envelope-doodle tr" width="36" height="28" viewBox="0 0 36 28" fill="none">
+          <path d="M4 18 C10 10, 19 8, 28 7" stroke="#3f854b" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M9 13 L14 6 M16 11 L21 4 M12 15 L19 16" stroke="#5da863" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="8" cy="19" r="3" fill="#cf392c"/>
+          <circle cx="14" cy="21" r="2.6" fill="#df4b3d"/>
+        </svg>
+      </div>
+
+      <div class="envelope-flap"></div>
+
+      <!-- 封口贴纸：参考图标志性蓝黄手绘五角星 -->
+      <div class="star-sticker-seal">
+        <svg width="70" height="70" viewBox="0 0 80 80" fill="none">
+          <circle cx="40" cy="40" r="33" fill="#fffdf6" stroke="#538dc4" stroke-width="2.4" stroke-dasharray="6 4"/>
+          <circle cx="40" cy="40" r="27" fill="#edf4fb"/>
+          <path d="M40 12 L46.8 28.4 L64.5 29.8 L51.2 41.2 L55.4 58.6 L40 49.2 L24.6 58.6 L28.8 41.2 L15.5 29.8 L33.2 28.4 Z"
+                fill="#5f96cb" stroke="#396a9c" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M40 21 L44.1 31.6 L55.2 32.5 L46.8 39.8 L49.4 50.6 L40 44.8 L30.6 50.6 L33.2 39.8 L24.8 32.5 L35.9 31.6 Z"
+                fill="#fffdf5" stroke="#f7dc66" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="40" cy="37.5" r="3.5" fill="#f7dc66"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="tap-hint">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="#f7de68" stroke="#d99f32" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M12 2L14.7 8.8L22 9.4L16.4 14L18.1 21L12 17.3L5.9 21L7.6 14L2 9.4L9.3 8.8Z"/>
+      </svg>
+      <span>轻点蓝星贴纸 · 拆开贺卡</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="#f7de68" stroke="#d99f32" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M12 2L14.7 8.8L22 9.4L16.4 14L18.1 21L12 17.3L5.9 21L7.6 14L2 9.4L9.3 8.8Z"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 第一幕：手绘纸质圣诞贺卡 -->
+  <section id="card-modal" class="card-modal" aria-hidden="true">
+    <article id="letter-card" class="letter-card">
+      <div class="washi-tape left"></div>
+      <div class="washi-tape right"></div>
+      <div class="letter-border"></div>
+
+      <div class="letter-ornament">
+        <svg width="138" height="28" viewBox="0 0 138 28" fill="none">
+          <path d="M10 15 C24 12, 36 16, 48 14" stroke="#68ad6c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
+          <path d="M90 14 C102 16, 114 12, 128 15" stroke="#68ad6c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
+          <circle cx="53" cy="14" r="2.8" fill="#cf392c"/>
+          <circle cx="85" cy="14" r="2.8" fill="#cf392c"/>
+          <path d="M69 3 L72.3 10.6 L80.5 11.4 L74.3 16.7 L76.2 24.8 L69 20.4 L61.8 24.8 L63.7 16.7 L57.5 11.4 L65.7 10.6 Z"
+                fill="#6499cd" stroke="#3a6c9e" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M69 8.5 L70.7 12.6 L75 13 L71.7 15.8 L72.7 20 L69 17.7 L65.3 20 L66.3 15.8 L63 13 L67.3 12.6 Z"
+                fill="#fffdf2"/>
+        </svg>
+        <span class="tag">SEASON'S GREETINGS</span>
+      </div>
+
+      <div id="letter-content" class="letter-content">
+        <!-- JS 根据 CARD_CONTENT 自动填充祝福文案 -->
+      </div>
+
+      <div class="letter-actions">
+        <button id="grow-tree-btn" class="grow-tree-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="#fae26e" stroke="#fffdf5" stroke-width="1.2" stroke-linejoin="round">
+            <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.2L5.8 21L7.5 14L2 9.3L9.2 8.6Z"/>
+          </svg>
+          <span id="grow-tree-label">种下并画出你的圣诞树</span>
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <!-- 树底手写体 Merry Christmas ! 与祝福副标题（动态定位在树干正下方） -->
+  <div id="hand-title-wrap" class="hand-title-wrap">
+    <svg id="merry-svg" class="merry-svg" viewBox="0 0 420 68" aria-label="Merry Christmas !">
+      <!-- M -->
+      <path class="merry-stroke" d="M 18 50 C 18 38, 19 24, 21 15 C 25 25, 29 36, 32 42 C 36 33, 40 22, 43 15 C 45 26, 46 39, 47 50" />
+      <!-- e -->
+      <path class="merry-stroke" d="M 56 38 C 63 38, 70 36, 72 32 C 73 27, 67 25, 62 27 C 56 30, 55 41, 60 47 C 64 51, 71 50, 75 46" />
+      <!-- r -->
+      <path class="merry-stroke" d="M 83 29 C 83 36, 83 44, 83 50" />
+      <path class="merry-stroke" d="M 83 36 C 85 30, 91 27, 96 29" />
+      <!-- r -->
+      <path class="merry-stroke" d="M 104 29 C 104 36, 104 44, 104 50" />
+      <path class="merry-stroke" d="M 104 36 C 106 30, 112 27, 117 29" />
+      <!-- y -->
+      <path class="merry-stroke" d="M 124 29 C 125 38, 128 46, 133 46 C 138 46, 141 38, 143 29 C 142 40, 140 53, 134 60 C 130 64, 125 63, 123 59" />
+      <!-- C -->
+      <path class="merry-stroke" d="M 189 20 C 184 13, 173 14, 168 23 C 163 32, 165 44, 172 49 C 178 52, 186 50, 191 45" />
+      <!-- h -->
+      <path class="merry-stroke" d="M 200 13 C 200 26, 200 39, 200 50" />
+      <path class="merry-stroke" d="M 200 35 C 204 28, 212 27, 215 33 C 217 38, 217 44, 217 50" />
+      <!-- r -->
+      <path class="merry-stroke" d="M 227 29 C 227 36, 227 44, 227 50" />
+      <path class="merry-stroke" d="M 227 36 C 229 30, 235 27, 240 29" />
+      <!-- i -->
+      <path class="merry-stroke" d="M 250 30 C 250 37, 250 44, 251 50" />
+      <circle class="merry-dot" cx="250" cy="19.5" r="2.7" />
+      <!-- s -->
+      <path class="merry-stroke" d="M 276 31 C 273 27, 265 27, 263 31 C 261 35, 266 37, 271 39 C 276 41, 278 45, 275 49 C 271 52, 263 51, 260 47" />
+      <!-- t -->
+      <path class="merry-stroke" d="M 291 18 C 291 29, 291 40, 292 47 C 293 50, 297 51, 300 49" />
+      <path class="merry-stroke" d="M 284 28 C 289 28, 295 27.5, 300 28" />
+      <!-- m -->
+      <path class="merry-stroke" d="M 309 29 C 309 36, 309 43, 309 50" />
+      <path class="merry-stroke" d="M 309 34 C 312 28, 319 28, 321 34 C 322 39, 322 44, 322 50" />
+      <path class="merry-stroke" d="M 322 34 C 325 28, 332 28, 334 34 C 335 39, 335 45, 335 50" />
+      <!-- a -->
+      <path class="merry-stroke" d="M 361 32 C 357 27, 349 28, 346 35 C 343 42, 346 49, 352 50 C 357 50, 360 46, 362 40" />
+      <path class="merry-stroke" d="M 362 29 C 362 36, 362 44, 363 50" />
+      <!-- s -->
+      <path class="merry-stroke" d="M 386 31 C 383 27, 375 27, 373 31 C 371 35, 376 37, 381 39 C 386 41, 388 45, 385 49 C 381 52, 373 51, 370 47" />
+      <!-- ! -->
+      <path class="merry-stroke" d="M 402 15 C 402 24, 401.5 33, 401.5 40" />
+      <circle class="merry-dot" cx="401.5" cy="49.5" r="2.8" />
+    </svg>
+    <p id="tree-subtitle" class="tree-subtitle">愿岁岁常欢愉 · 年年皆胜意</p>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <footer id="tree-footer" class="tree-footer">
+    <div id="gesture-tip" class="gesture-tip">轻点树顶蓝星放烟花 · 轻点枝叶摇响小彩球</div>
+    <div class="footer-btns">
+      <button id="reopen-card-btn" class="pill-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+          <path d="M22 6L12 13L2 6"></path>
+        </svg>
+        <span>重看贺卡</span>
+      </button>
+      <button id="replay-tree-btn" class="pill-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span>重画生长</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 🎄 贺卡文案配置区（直接修改这里的文字即可替换贺卡祝福）
+     * ============================================================================
+     */
+    const CARD_CONTENT = {
+      salutation: "To 我的好朋友：",
+      paragraphs: [
+        "叮咚！趁着十二月的暖阳和雪花，把今年份的手绘圣诞贺卡准时派送到你手上。",
+        "这一年里很开心有许多一起说笑、分享日常的温暖时刻。无论忙碌还是平淡，都希望这张带着蜡笔温度的小贺卡，能替你把所有烦恼悄悄抹去。",
+        "亲手为你画一棵亮晶晶的圣诞树——愿新的一年里，你心里想的事都顺顺利利，健康、自由、开心，常常有好消息，我们也常常相聚！"
+      ],
+      signoffGreeting: "圣诞快乐 & 平安喜乐",
+      signoffName: "你的朋友 · 冬日手绘敬上",
+      treeSubtitle: "愿岁岁常欢愉 · 年年皆胜意"
+    };
+
+    /**
+     * ============================================================================
+     * 🎵 背景音乐配置区（默认沿用同目录 Last Christmas.mp3，留空可切换内置八音盒）
+     * ============================================================================
+     */
+    const AUDIO_CONFIG = {
+      customAudioUrl: "./Last%20Christmas.mp3",
+      volume: 0.72,
+      fadeInDuration: 3.8,
+      loop: true
+    };
+
+    /**
+     * ============================================================================
+     * 🎲 确定性伪随机数（确保每次重播生长的圣诞树笔触构图都精致稳定）
+     * ============================================================================
+     */
+    function createRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    }
+
+    function easeOutBack(t) {
+      const x = clamp(t, 0, 1);
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    }
+
+    /**
+     * ============================================================================
+     * 🎵 Web Audio 圣诞音乐与温润风铃/木琴音效引擎
+     * ============================================================================
+     */
+    class ChristmasAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.analyser = null;
+        this.freqData = null;
+        this.audioEl = null;
+        this.customGain = null;
+        this.customUrl = (AUDIO_CONFIG.customAudioUrl || "").trim();
+        this.useCustomAudio = Boolean(this.customUrl);
+        this.customAudioBypassed = false;
+        this.isPlaying = false;
+        this.isMuted = false;
+        this.timerId = null;
+        this.stepIndex = 0;
+        this.nextNoteTime = 0;
+        this.bpm = 132;
+        this.fadeInTimer = null;
+        this.hasStartedFadeIn = false;
+
+        this.beatEnergy = 0;
+        this.peakEnergy = 0.28;
+        this.sfxPulse = 0;
+
+        // 拟真画纸「沙沙」油画棒涂色声合成节点
+        this.crayonNoiseSource = null;
+        this.crayonBand = null;
+        this.crayonWarmBand = null;
+        this.crayonGain = null;
+        this.manualScratchUntil = 0;
+        this.lastDabSoundAt = 0;
+
+        this.N = {
+          "G3": 196.00, "A3": 220.00, "B3": 246.94,
+          "C4": 261.63, "D4": 293.66, "E4": 329.63, "F#4": 369.99, "G4": 392.00, "A4": 440.00, "B4": 493.88,
+          "C5": 523.25, "C#5": 554.37, "D5": 587.33, "D#5": 622.25, "E5": 659.25, "F#5": 739.99, "G5": 783.99, "A5": 880.00, "B5": 987.77,
+          "C6": 1046.50, "D6": 1174.66
+        };
+        this.chimeScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+        this.score = [
+          { notes: ["D5"], dur: 1.0 },
+          { notes: ["G5", "G4", "B4"], dur: 1.0 },
+          { notes: ["G5", "D4"], dur: 0.5 },
+          { notes: ["A5"], dur: 0.5 },
+          { notes: ["G5", "B4"], dur: 0.5 },
+          { notes: ["F#5"], dur: 0.5 },
+          { notes: ["E5", "C4", "G4"], dur: 1.0 },
+          { notes: ["E5", "C5"], dur: 1.0 },
+          { notes: ["E5", "G4"], dur: 1.0 },
+          { notes: ["A5", "A3", "E4"], dur: 1.0 },
+          { notes: ["A5", "C#5"], dur: 0.5 },
+          { notes: ["B5"], dur: 0.5 },
+          { notes: ["A5", "G4"], dur: 0.5 },
+          { notes: ["G5"], dur: 0.5 },
+          { notes: ["F#5", "D4", "A4"], dur: 1.0 },
+          { notes: ["D5", "F#4"], dur: 1.0 },
+          { notes: ["D5", "A4"], dur: 1.0 },
+          { notes: ["B5", "B3", "F#4"], dur: 1.0 },
+          { notes: ["B5", "D#5"], dur: 0.5 },
+          { notes: ["C6"], dur: 0.5 },
+          { notes: ["B5", "A4"], dur: 0.5 },
+          { notes: ["A5"], dur: 0.5 },
+          { notes: ["G5", "E4", "B4"], dur: 1.0 },
+          { notes: ["E5", "G4"], dur: 1.0 },
+          { notes: ["D5", "B4"], dur: 0.5 },
+          { notes: ["D5"], dur: 0.5 },
+          { notes: ["E5", "C4", "G4"], dur: 1.0 },
+          { notes: ["A5", "C5"], dur: 1.0 },
+          { notes: ["F#5", "D4", "A4"], dur: 1.0 },
+          { notes: ["G5", "G3", "D4", "B4"], dur: 2.0 },
+          { notes: [], dur: 0.5 }
+        ];
+      }
+
+      initContext() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.32;
+
+        if (typeof this.ctx.createAnalyser === "function") {
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 256;
+          this.analyser.smoothingTimeConstant = 0.78;
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+        }
+
+        if (this.analyser) {
+          this.masterGain.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+        } else {
+          this.masterGain.connect(this.ctx.destination);
+        }
+
+        // 初始化画纸「沙沙」油画棒摩擦声引擎（挂载于 masterGain，自动跟随静音/切后台控制）
+        this.initCrayonSoundNodes();
+
+        document.addEventListener("visibilitychange", () => {
+          if (!this.isPlaying) return;
+          if (document.hidden) {
+            if (this.ctx) this.ctx.suspend();
+            if (this.audioEl && !this.audioEl.paused) this.audioEl.pause();
+          } else if (!this.isMuted) {
+            if (this.ctx) this.ctx.resume();
+            if (this.useCustomAudio && this.audioEl) {
+              this.audioEl.play().catch(() => {});
+            }
+          }
+        });
+      }
+
+      // 生成 2 秒循环冷压水彩纸粉红纹理噪声，并构建柔和带通滤波链模拟油画棒「沙沙」声
+      initCrayonSoundNodes() {
+        if (!this.ctx || !this.masterGain || this.crayonGain) return;
+        try {
+          const sampleRate = this.ctx.sampleRate || 44100;
+          const length = Math.floor(sampleRate * 2.2);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+
+          // Paul Kellet 柔和粉红噪声 + 微细纸面凹凸纹理调制（绝不刺耳，温润自然）
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.095;
+            b6 = white * 0.115926;
+
+            // 模拟粗糙画纸纤维凹凸带来的细微沙沙起伏
+            const grainRipple = 0.72 + 0.28 * Math.sin((i / sampleRate) * 2 * Math.PI * 19.5 + Math.sin(i * 0.0008) * 3.0);
+            data[i] = clamp(pink * grainRipple, -1, 1);
+          }
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          // 高频纸纤维「沙沙」层（温润中高频，无齿音）
+          const band = this.ctx.createBiquadFilter();
+          band.type = "bandpass";
+          band.frequency.value = 1950;
+          band.Q.value = 1.25;
+
+          // 中低频蜡质笔身摩擦层（赋予油画棒厚实触感）
+          const warmBand = this.ctx.createBiquadFilter();
+          warmBand.type = "bandpass";
+          warmBand.frequency.value = 680;
+          warmBand.Q.value = 1.05;
+          const warmGain = this.ctx.createGain();
+          warmGain.gain.value = 0.42;
+
+          // 顶层柔顺低通，彻底过滤掉生硬嘶嘶声
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 3700;
+
+          const outGain = this.ctx.createGain();
+          outGain.gain.value = 0.0001;
+
+          src.connect(band);
+          src.connect(warmBand);
+          band.connect(lp);
+          warmBand.connect(warmGain);
+          warmGain.connect(lp);
+          lp.connect(outGain);
+          outGain.connect(this.masterGain);
+          src.start();
+
+          this.crayonNoiseSource = src;
+          this.crayonBand = band;
+          this.crayonWarmBand = warmBand;
+          this.crayonGain = outGain;
+        } catch (_) {}
+      }
+
+      // 实时根据画笔移速与落笔状态调节画纸「沙沙」音量与音色
+      setCrayonScratch(intensity, speedNorm = 0.5) {
+        if (!this.ctx || !this.crayonGain || !this.crayonBand) return;
+        const now = this.ctx.currentTime;
+        const active = (!this.isMuted && this.ctx.state === "running") ? clamp(intensity, 0, 1) : 0;
+        const spd = clamp(speedNorm, 0, 1);
+
+        // 笔速越快，摩擦中心频率略高、质感越清脆；整体轻柔如低语，绝不盖过背景音乐
+        const targetGain = active > 0.01 ? (0.0001 + active * (0.075 + spd * 0.055)) : 0.0001;
+        const centerFreq = 1380 + spd * 820;
+        const warmFreq = 500 + spd * 220;
+
+        this.crayonGain.gain.setTargetAtTime(targetGain, now, active > 0.01 ? 0.032 : 0.05);
+        this.crayonBand.frequency.setTargetAtTime(centerFreq, now, 0.045);
+        if (this.crayonWarmBand) {
+          this.crayonWarmBand.frequency.setTargetAtTime(warmFreq, now, 0.045);
+        }
+      }
+
+      // 蜡笔轻点彩球或落笔时的轻柔「嚓」小点触声
+      playCrayonDab(pitchNorm = 0.5) {
+        if (!this.ctx || !this.masterGain || this.isMuted || this.ctx.state !== "running") return;
+        const nowMs = performance.now();
+        if (nowMs - this.lastDabSoundAt < 90) return;
+        this.lastDabSoundAt = nowMs;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          const startFreq = 260 + clamp(pitchNorm, 0, 1) * 160;
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(startFreq * 0.58, now + 0.045);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.032, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } catch (_) {}
+      }
+
+      // 轻柔的抽信纸张摩擦「唰」声（复用已初始化的柔和纸纹噪声源）
+      playPaperSlide() {
+        if (!this.ctx || !this.crayonGain || !this.crayonBand || this.isMuted || this.ctx.state !== "running") return;
+        try {
+          const now = this.ctx.currentTime;
+          this.crayonGain.gain.cancelScheduledValues(now);
+          this.crayonBand.frequency.cancelScheduledValues(now);
+
+          this.crayonBand.frequency.setValueAtTime(1150, now);
+          this.crayonBand.frequency.exponentialRampToValueAtTime(2150, now + 0.36);
+
+          this.crayonGain.gain.setValueAtTime(0.0001, now);
+          this.crayonGain.gain.linearRampToValueAtTime(0.078, now + 0.14);
+          this.crayonGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+        } catch (_) {}
+      }
+
+      // 用户涂鸦拖动时短暂唤起轻柔画纸「沙沙」手感
+      pulseManualScratch(speedNorm = 0.5) {
+        this.manualScratchUntil = performance.now() + 135;
+        this.setCrayonScratch(0.46, speedNorm);
+      }
+
+      clearFadeInTimer() {
+        if (this.fadeInTimer) {
+          clearInterval(this.fadeInTimer);
+          this.fadeInTimer = null;
+        }
+      }
+
+      runFadeIn(targetVol, durationSec, isSynth = false) {
+        if (this.isMuted) return;
+        const dur = Math.max(0.4, durationSec);
+        if (isSynth && this.ctx && this.masterGain) {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setValueAtTime(0.0001, now);
+          this.masterGain.gain.linearRampToValueAtTime(targetVol * 0.32, now + dur * 0.35);
+          this.masterGain.gain.linearRampToValueAtTime(targetVol, now + dur);
+          return;
+        }
+        if (this.customGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.customGain.gain.cancelScheduledValues(now);
+          this.customGain.gain.setValueAtTime(0.0001, now);
+          this.customGain.gain.linearRampToValueAtTime(targetVol * 0.28, now + dur * 0.32);
+          this.customGain.gain.linearRampToValueAtTime(targetVol, now + dur);
+          return;
+        }
+        if (this.audioEl) {
+          this.clearFadeInTimer();
+          this.audioEl.volume = 0;
+          const startAt = performance.now();
+          const durMs = dur * 1000;
+          this.fadeInTimer = setInterval(() => {
+            if (!this.audioEl || this.isMuted) {
+              this.clearFadeInTimer();
+              return;
+            }
+            const t = Math.min(1, (performance.now() - startAt) / durMs);
+            this.audioEl.volume = targetVol * Math.pow(t, 1.5);
+            if (t >= 1) this.clearFadeInTimer();
+          }, 40);
+        }
+      }
+
+      startCustomAudio() {
+        if (!this.customUrl || this.audioEl) return false;
+        try {
+          const audio = new Audio();
+          audio.src = this.customUrl;
+          audio.loop = AUDIO_CONFIG.loop !== false;
+          audio.preload = "auto";
+          audio.playsInline = true;
+          const vol = AUDIO_CONFIG.volume ?? 0.72;
+          const fadeSec = AUDIO_CONFIG.fadeInDuration ?? 3.8;
+          audio.volume = 0;
+
+          const isFileProtocol = window.location && window.location.protocol === "file:";
+          if (!isFileProtocol && this.ctx && this.analyser && typeof this.ctx.createMediaElementSource === "function") {
+            try {
+              const source = this.ctx.createMediaElementSource(audio);
+              this.customGain = this.ctx.createGain();
+              this.customGain.gain.value = 0.0001;
+              source.connect(this.customGain);
+              this.customGain.connect(this.analyser);
+              audio.volume = 1;
+            } catch (_) {
+              this.customAudioBypassed = true;
+            }
+          } else {
+            this.customAudioBypassed = true;
+          }
+
+          this.hasStartedFadeIn = false;
+          const triggerFirstFadeIn = () => {
+            if (this.hasStartedFadeIn) return;
+            this.hasStartedFadeIn = true;
+            this.runFadeIn(vol, fadeSec, false);
+          };
+          audio.addEventListener("playing", triggerFirstFadeIn);
+
+          audio.addEventListener("error", () => {
+            this.clearFadeInTimer();
+            this.useCustomAudio = false;
+            this.audioEl = null;
+            this.customGain = null;
+            this.customAudioBypassed = false;
+            this.isPlaying = false;
+            this.startSynthLoop();
+          });
+
+          this.audioEl = audio;
+          const p = audio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (!this.hasStartedFadeIn && !audio.paused) triggerFirstFadeIn();
+            }).catch(() => {
+              this.clearFadeInTimer();
+              this.useCustomAudio = false;
+              this.audioEl = null;
+              this.customGain = null;
+              this.customAudioBypassed = false;
+              this.isPlaying = false;
+              this.startSynthLoop();
+            });
+          }
+          return true;
+        } catch (_) {
+          this.useCustomAudio = false;
+          return false;
+        }
+      }
+
+      startSynthLoop() {
+        if (!this.ctx || this.isPlaying) return;
+        this.isPlaying = true;
+        this.stepIndex = 0;
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+        this.runFadeIn(0.32, 2.4, true);
+        this.scheduleLoop();
+      }
+
+      start() {
+        this.initContext();
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        if (this.isPlaying) return;
+        if (this.useCustomAudio && this.startCustomAudio()) {
+          this.isPlaying = true;
+          return;
+        }
+        if (!this.ctx) return;
+        this.startSynthLoop();
+      }
+
+      toggleMute() {
+        if (!this.ctx && !this.audioEl) {
+          this.start();
+          return false;
+        }
+        this.isMuted = !this.isMuted;
+        this.clearFadeInTimer();
+        const targetVol = AUDIO_CONFIG.volume ?? 0.72;
+        if (this.ctx && this.ctx.state === "suspended" && !this.isMuted) this.ctx.resume();
+        if (this.ctx && this.masterGain) {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setTargetAtTime(this.isMuted ? 0.0001 : 0.32, now, 0.09);
+        }
+        if (this.isMuted) {
+          this.setCrayonScratch(0, 0);
+        }
+        if (this.customGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.customGain.gain.cancelScheduledValues(now);
+          this.customGain.gain.setTargetAtTime(this.isMuted ? 0.0001 : targetVol, now, this.isMuted ? 0.08 : 0.24);
+        } else if (this.audioEl && this.customAudioBypassed) {
+          this.audioEl.muted = this.isMuted;
+          if (!this.isMuted) this.runFadeIn(targetVol, 0.45, false);
+        }
+        return this.isMuted;
+      }
+
+      getBeatEnergy(dt, timeSec) {
+        this.sfxPulse = Math.max(0, this.sfxPulse - dt * 2.1);
+        if (!this.isPlaying || this.isMuted) {
+          this.beatEnergy += (0 - this.beatEnergy) * Math.min(1, dt * 4.5);
+          return this.beatEnergy;
+        }
+        let raw = 0;
+        let hasLive = false;
+        if (this.analyser && this.freqData && !this.customAudioBypassed) {
+          this.analyser.getByteFrequencyData(this.freqData);
+          const len = this.freqData.length;
+          const lowEnd = Math.min(len, 10);
+          const midEnd = Math.min(len, 44);
+          let lowSum = 0;
+          let midSum = 0;
+          for (let i = 1; i < lowEnd; i++) lowSum += this.freqData[i];
+          for (let i = lowEnd; i < midEnd; i++) midSum += this.freqData[i];
+          const lowAvg = (lowSum / Math.max(1, lowEnd - 1)) / 255;
+          const midAvg = (midSum / Math.max(1, midEnd - lowEnd)) / 255;
+          raw = this.useCustomAudio ? (lowAvg * 0.6 + midAvg * 0.4) : (lowAvg * 0.3 + midAvg * 0.7);
+          hasLive = raw > 0.004;
+        }
+        if (!hasLive && this.useCustomAudio && this.customAudioBypassed) {
+          raw = 0.24 + 0.15 * Math.sin(timeSec * 2.7) + 0.07 * Math.sin(timeSec * 5.4);
+        }
+        this.peakEnergy = Math.max(0.18, this.peakEnergy * (1 - dt * 0.12), raw);
+        const norm = clamp(raw / this.peakEnergy, 0, 1);
+        const target = Math.min(1, Math.max(norm * 0.9, this.sfxPulse));
+        const smooth = target > this.beatEnergy ? Math.min(1, dt * 12) : Math.min(1, dt * 3.8);
+        this.beatEnergy += (target - this.beatEnergy) * smooth;
+        return this.beatEnergy;
+      }
+
+      playWarmNote(freq, time, isMelody = true, volScale = 1.0) {
+        if (!this.ctx || !this.masterGain) return;
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const gainOver = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, time);
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(freq * 2.0, time);
+
+        const peak = (isMelody ? 0.24 : 0.11) * volScale * ((!isMelody && this.useCustomAudio) ? 0.55 : 1.0);
+        const decay = isMelody ? 1.2 : 0.95;
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(peak, time + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + decay);
+
+        gainOver.gain.setValueAtTime(0.0001, time);
+        gainOver.gain.linearRampToValueAtTime(peak * 0.22, time + 0.005);
+        gainOver.gain.exponentialRampToValueAtTime(0.0001, time + 0.11);
+
+        osc.connect(gain);
+        overtone.connect(gainOver);
+        gain.connect(this.masterGain);
+        gainOver.connect(this.masterGain);
+
+        osc.start(time);
+        overtone.start(time);
+        osc.stop(time + decay + 0.04);
+        overtone.stop(time + 0.14);
+      }
+
+      playPopNote(norm = 0.5) {
+        if (!this.ctx || this.isMuted || this.ctx.state === "suspended") return;
+        this.sfxPulse = Math.max(this.sfxPulse, 0.42);
+        const idx = clamp(Math.floor(norm * this.chimeScale.length), 0, this.chimeScale.length - 1);
+        this.playWarmNote(this.chimeScale[idx], this.ctx.currentTime, false, 0.72);
+      }
+
+      playStarFanfare() {
+        if (!this.ctx || this.isMuted || this.ctx.state === "suspended") return;
+        this.sfxPulse = Math.max(this.sfxPulse, 0.92);
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        notes.forEach((f, i) => this.playWarmNote(f, now + i * 0.055, false, 0.9));
+      }
+
+      playEnvelopeOpen() {
+        if (!this.ctx || this.isMuted || this.ctx.state === "suspended") return;
+        const now = this.ctx.currentTime;
+        [587.33, 783.99, 987.77].forEach((f, i) => this.playWarmNote(f, now + i * 0.06, false, 0.85));
+      }
+
+      // 圣诞老人经过时的清脆轻柔雪橇小铃铛声
+      playSleighBell() {
+        if (!this.ctx || this.isMuted || this.ctx.state === "suspended") return;
+        this.sfxPulse = Math.max(this.sfxPulse, 0.55);
+        const now = this.ctx.currentTime;
+        const bells = [1567.98, 2093.00, 1760.00, 2349.32];
+        bells.forEach((f, i) => this.playWarmNote(f, now + i * 0.075, false, 0.52));
+      }
+
+      scheduleLoop() {
+        if (!this.isPlaying || !this.ctx) return;
+        const secPerBeat = 60 / this.bpm;
+        if (this.nextNoteTime < this.ctx.currentTime - 0.12) {
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+        }
+        while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
+          const item = this.score[this.stepIndex];
+          if (item.notes && item.notes.length) {
+            item.notes.forEach((name, i) => {
+              const f = this.N[name];
+              if (f) this.playWarmNote(f, this.nextNoteTime + i * 0.014, i === 0);
+            });
+          }
+          this.nextNoteTime += item.dur * secPerBeat;
+          this.stepIndex = (this.stepIndex + 1) % this.score.length;
+        }
+        this.timerId = setTimeout(() => this.scheduleLoop(), 80);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 🖍️ 离屏油画棒 / 蜡笔笔刷贴图与水彩纸肌理生成器
+     * 精确复刻参考图干刷纹理、纸面飞白与温暖厚涂质感
+     * ============================================================================
+     */
+    const PALETTE = {
+      pineDeep:     [44, 108, 60],
+      pineDark:     [54, 126, 70],
+      pineMid:      [75, 148, 82],
+      pineBright:   [98, 168, 97],
+      pineSage:     [134, 194, 127],
+      pinePale:     [178, 220, 168],
+      pineCream:    [224, 238, 214],
+
+      trunkDark:    [110, 56, 31],
+      trunkMid:     [134, 72, 41],
+      trunkWarm:    [152, 86, 52],
+
+      chalkWhite:   [252, 251, 245],
+      butterYellow: [249, 224, 108],
+      lemonGlow:    [253, 236, 144],
+      warmGold:     [242, 202, 84],
+      berryRed:     [206, 54, 42],
+      coralRibbon:  [217, 74, 58],
+      babyBlue:     [112, 174, 214],
+      babyBlueDeep: [76, 134, 182],
+
+      starBlueDeep: [56, 106, 158],
+      starBlueMid:  [92, 148, 201],
+      starBlueSoft: [130, 180, 222],
+
+      fwPurple:     [158, 121, 180],
+      fwCoral:      [228, 114, 101],
+      fwPink:       [236, 173, 182],
+      fwOrange:     [242, 156, 77],
+      fwYellow:     [246, 218, 106],
+      fwGreen:      [126, 180, 126],
+      fwSkyBlue:    [125, 178, 220],
+
+      shadowGray:   [205, 210, 216],
+      snowGrayBlue: [148, 164, 178]
+    };
+
+    function createPaperGrainPattern() {
+      const size = 240;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      const rng = createRng(20261225);
+
+      // 细微的冷压水彩纸颗粒与纸浆纤维
+      for (let i = 0; i < 4200; i++) {
+        const x = rng() * size;
+        const y = rng() * size;
+        const r = 0.4 + rng() * 1.1;
+        const warm = rng() < 0.55;
+        ctx.fillStyle = warm
+          ? `rgba(196, 182, 156, ${0.025 + rng() * 0.032})`
+          : `rgba(255, 255, 255, ${0.06 + rng() * 0.08})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i < 180; i++) {
+        const x = rng() * size;
+        const y = rng() * size;
+        const ang = rng() * Math.PI * 2;
+        const len = 3 + rng() * 8;
+        ctx.strokeStyle = `rgba(182, 168, 144, ${0.022 + rng() * 0.026})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
+      }
+      return c;
+    }
+
+    // 为每种颜色预生成两类油画棒笔触印章：
+    // 1) dry: 干刷飞白纹理（用于松针、树干、阴影）
+    // 2) creamy: 饱满厚涂油画棒（用于暖黄灯球、红果、彩色烟花弧线与纸屑）
+    function createCrayonStampBank() {
+      const bank = {};
+      const creamyBank = {};
+      const baseRng = createRng(90210);
+      const stampSize = 48;
+      const half = stampSize / 2;
+
+      for (const [key, rgb] of Object.entries(PALETTE)) {
+        const [r, g, b] = rgb;
+        const dryVariants = [];
+        const creamVariants = [];
+
+        for (let v = 0; v < 3; v++) {
+          // A. 干刷松针蜡笔印章
+          const c = document.createElement("canvas");
+          c.width = stampSize;
+          c.height = stampSize;
+          const ctx = c.getContext("2d");
+
+          // 柔和不规则实体底色核心，防止树冠内部发虚漏白
+          const coreGrad = ctx.createRadialGradient(half, half, 1, half, half, half - 5);
+          coreGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.88)`);
+          coreGrad.addColorStop(0.62, `rgba(${r}, ${g}, ${b}, 0.62)`);
+          coreGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(half, half, half - 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (let i = 0; i < 120; i++) {
+            const ang = baseRng() * Math.PI * 2;
+            const dist = Math.pow(baseRng(), 0.72) * (half - 4);
+            const px = half + Math.cos(ang) * dist;
+            const py = half + Math.sin(ang) * dist * (0.85 + baseRng() * 0.24);
+            const rad = 1.4 + baseRng() * 3.4 * (1 - dist / (half * 1.15));
+            const jitter = Math.round((baseRng() - 0.5) * 16);
+            const cr = clamp(r + jitter, 0, 255);
+            const cg = clamp(g + jitter, 0, 255);
+            const cb = clamp(b + jitter, 0, 255);
+            const alpha = (0.44 + baseRng() * 0.44) * (1 - (dist / half) * 0.35);
+
+            ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(0.7, rad), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 边缘与表面轻度干刷纸纹凹点（保持饱满不碎裂）
+          ctx.globalCompositeOperation = "destination-out";
+          for (let h = 0; h < 20; h++) {
+            const ang = baseRng() * Math.PI * 2;
+            const dist = (0.35 + baseRng() * 0.62) * (half - 3);
+            const hx = half + Math.cos(ang) * dist;
+            const hy = half + Math.sin(ang) * dist;
+            const hr = 0.7 + baseRng() * 1.5;
+            ctx.fillStyle = `rgba(0, 0, 0, ${(0.20 + baseRng() * 0.40).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = "source-over";
+          dryVariants.push(c);
+
+          // B. 饱满厚涂油画棒印章（圆润柔和，边缘带微毛糙手绘颗粒，适合彩球与烟花）
+          const cc = document.createElement("canvas");
+          cc.width = stampSize;
+          cc.height = stampSize;
+          const cctx = cc.getContext("2d");
+
+          // 略微不规则的手绘厚涂圆斑
+          cctx.beginPath();
+          const lobes = 16;
+          for (let i = 0; i <= lobes; i++) {
+            const a = (i / lobes) * Math.PI * 2;
+            const rr = (half - 6.5) * (0.90 + (baseRng() - 0.5) * 0.16);
+            const px = half + Math.cos(a) * rr;
+            const py = half + Math.sin(a) * rr;
+            if (i === 0) cctx.moveTo(px, py);
+            else cctx.lineTo(px, py);
+          }
+          cctx.closePath();
+          cctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.96)`;
+          cctx.fill();
+
+          // 边缘叠一圈细碎油画棒颗粒，避免生硬矢量边
+          for (let i = 0; i < 42; i++) {
+            const a = baseRng() * Math.PI * 2;
+            const dist = (half - 9.5) + baseRng() * 4.5;
+            const px = half + Math.cos(a) * dist;
+            const py = half + Math.sin(a) * dist;
+            const rad = 1.1 + baseRng() * 2.1;
+            const jitter = Math.round((baseRng() - 0.5) * 14);
+            cctx.fillStyle = `rgba(${clamp(r + jitter, 0, 255)}, ${clamp(g + jitter, 0, 255)}, ${clamp(b + jitter, 0, 255)}, ${(0.45 + baseRng() * 0.42).toFixed(2)})`;
+            cctx.beginPath();
+            cctx.arc(px, py, rad, 0, Math.PI * 2);
+            cctx.fill();
+          }
+          // 表面极少量细小纸纹透气点
+          cctx.globalCompositeOperation = "destination-out";
+          for (let h = 0; h < 8; h++) {
+            const a = baseRng() * Math.PI * 2;
+            const dist = (0.45 + baseRng() * 0.52) * (half - 5);
+            cctx.fillStyle = `rgba(0, 0, 0, ${(0.18 + baseRng() * 0.28).toFixed(2)})`;
+            cctx.beginPath();
+            cctx.arc(half + Math.cos(a) * dist, half + Math.sin(a) * dist, 0.8 + baseRng() * 1.1, 0, Math.PI * 2);
+            cctx.fill();
+          }
+          cctx.globalCompositeOperation = "source-over";
+          creamVariants.push(cc);
+        }
+
+        bank[key] = dryVariants;
+        creamyBank[key] = creamVariants;
+      }
+      return { dry: bank, creamy: creamyBank };
+    }
+
+    /**
+     * ============================================================================
+     * 🎨 手绘油画棒圣诞树核心引擎（逐笔生长 + 动态摇曳 + 烟花绽放 + 互动涂鸦）
+     * ============================================================================
+     */
+    class HandDrawnTreeEngine {
+      constructor(canvas, audio, onToast) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.audio = audio;
+        this.onToast = onToast || null;
+
+        this.width = 0;
+        this.height = 0;
+        this.dpr = 1;
+
+        this.paperTile = createPaperGrainPattern();
+        this.paperPattern = null;
+        const stampBanks = createCrayonStampBank();
+        this.stamps = stampBanks.dry;
+        this.creamyStamps = stampBanks.creamy;
+
+        // 分离缓存层：背景水彩/雪坡/画框层、固定树干层、微风树冠层（全程 60fps 丝滑）
+        this.backdropCanvas = document.createElement("canvas");
+        this.backdropCtx = this.backdropCanvas.getContext("2d");
+        this.trunkPaintCanvas = document.createElement("canvas");
+        this.trunkPaintCtx = this.trunkPaintCanvas.getContext("2d");
+        this.paintCanvas = document.createElement("canvas");
+        this.paintCtx = this.paintCanvas.getContext("2d");
+        this.washReveal = 0; // 树后水彩晕染与雪坡随生长温柔浮现
+
+        // 布局映射参数
+        this.treeOriginX = 0;
+        this.treeOriginY = 0;
+        this.unit = 300;
+        this.fwSpread = 1.0; // 窄屏下微收两侧烟花展开幅度，保留舒适留白
+
+        // 场景状态
+        this.mode = "idle"; // idle | seed_drop | growing | bloomed
+        this.stateStartTime = 0;
+        this.growthProgress = 0;
+        this.onTreeComplete = null;
+        this.titleTriggered = false;
+        this.starFanfarePlayed = false;
+        this.lastPopSoundAt = 0;
+
+        // 光种飞行轨迹（从贺卡按钮飘落至画纸树根）
+        this.seed = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0 };
+
+        // 预编排的手绘元素集合
+        this.shadowStrokes = [];
+        this.trunkStrokes = [];
+        this.foliageStrokes = [];
+        this.garlandStrokes = [];
+        this.overlayLeafStrokes = [];
+        this.ornaments = [];
+        this.heartOrnament = null;
+        this.blueBaubles = [];
+        this.topRibbonStrokes = [];
+        this.fireworkArcs = [];
+        this.confettiDots = [];
+        this.miniStars = [];
+        this.groundSnowflakes = [];
+        this.yellowSquiggle = null;
+
+        // 动效粒子与交互反馈
+        this.ambientSnow = [];
+        this.burstParticles = [];
+        this.tapDoodles = [];
+        this.crayonTrail = [];
+        this.starBounce = 0;
+        this.starGlowBoost = 0;
+        this.musicPulse = 0;
+        this.breezeShear = 0;
+        this.lastShakeTime = 0;
+        this.flurryBoost = 0;
+        this.isPointerDown = false;
+        this.lastTrailX = 0;
+        this.lastTrailY = 0;
+        this.lastChimeAt = 0;
+
+        // 上空偶尔悠然飞过的淡彩手绘圣诞老人与小麋鹿
+        this.sleigh = null;
+        this.nextSleighAt = Infinity;
+        this.sleighTrail = [];
+        this.lastSleighTrailAt = 0;
+
+        this.buildArtworkBlueprint();
+        this.resize();
+        this.initAmbientSnow();
+        this.bindEvents();
+
+        this.lastFrameTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      // 将归一化树坐标 (nx, ny) 转为屏幕像素坐标
+      // nx ∈ [-0.63, +0.63], ny = 0 为树尖，ny = 0.80 为树底裙边，ny = 0.98 为树干底部
+      toScreen(nx, ny) {
+        return {
+          x: this.treeOriginX + nx * this.unit,
+          y: this.treeOriginY + ny * this.unit
+        };
+      }
+
+      // 计算树冠层当前高度对应的微风轻摆水平偏移（树根固定不动，树顶轻轻摇曳约 1.5px）
+      getBreezeOffsetX(ny, timeSec) {
+        const heightFromBase = Math.max(0, 0.80 - ny);
+        return -this.breezeShear * heightFromBase * this.unit;
+      }
+
+      // 将烟花/边侧装饰坐标按窄屏留白系数微收
+      toSideScreen(nx, ny) {
+        return {
+          x: this.treeOriginX + nx * this.fwSpread * this.unit,
+          y: this.treeOriginY + ny * this.unit
+        };
+      }
+
+      resize() {
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+
+        this.canvas.width = Math.floor(this.width * this.dpr);
+        this.canvas.height = Math.floor(this.height * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        this.backdropCanvas.width = this.canvas.width;
+        this.backdropCanvas.height = this.canvas.height;
+        this.backdropCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        this.trunkPaintCanvas.width = this.canvas.width;
+        this.trunkPaintCanvas.height = this.canvas.height;
+        this.trunkPaintCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        this.paintCanvas.width = this.canvas.width;
+        this.paintCanvas.height = this.canvas.height;
+        this.paintCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        this.paperPattern = this.ctx.createPattern(this.paperTile, "repeat");
+
+        // 375~420px 窄屏时轻微收拢两侧彩虹烟花外展距离，避免贴边拥挤
+        this.fwSpread = this.width <= 385 ? 0.86 : this.width <= 430 ? (0.86 + ((this.width - 385) / 45) * 0.14) : 1.0;
+
+        // 计算黄金比例构图：确保树顶蓝星、两侧烟花、底部手写 Merry Christmas 和底部按钮互不遮挡
+        const compact = this.height < 720;
+        const bottomReserve = compact ? 168 : 204;
+        const topReserve = compact ? 38 : 48;
+        const availH = Math.max(240, this.height - topReserve - bottomReserve);
+        const availW = this.width * 0.94;
+
+        this.unit = Math.min(availH / 1.18, availW / (this.width <= 420 ? 1.24 : 1.28));
+        this.treeOriginX = this.width * 0.5;
+        // 树尖 ny = 0，星顶 ny = -0.17，树干底 ny = 1.00
+        const artworkPixelH = 1.17 * this.unit;
+        const freeTop = topReserve + Math.max(0, (availH - artworkPixelH) * 0.44);
+        this.treeOriginY = freeTop + 0.17 * this.unit;
+
+        // 通知 DOM 同步定位树底 "Merry Christmas !" 手写标题
+        const titleWrap = document.getElementById("hand-title-wrap");
+        if (titleWrap) {
+          const titleTop = Math.min(
+            this.height - (compact ? 148 : 178),
+            this.treeOriginY + 1.045 * this.unit
+          );
+          titleWrap.style.top = `${Math.round(titleTop)}px`;
+        }
+
+        // 预烘焙明信片细虚线画框与四角淡雅松枝涂鸦（以及树底雪坡、水彩晕染参数）
+        this.bakeBackdropCanvas();
+
+        // 若已经处于绘制中或完成状态，按当前进度重绘离屏缓存层
+        if (this.mode === "growing" || this.mode === "bloomed") {
+          this.rebakeStaticLayerUpTo(this.growthProgress);
+        }
+      }
+
+      // 离屏预绘：柔和明信片虚线框 + 左上/右下极淡手绘松枝与小红果涂鸦
+      bakeBackdropCanvas() {
+        const ctx = this.backdropCtx;
+        const w = this.width;
+        const h = this.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. 四周柔和呼吸边距的手绘明信片虚线框（为右上角音符按钮留出清爽空间）
+        const pad = w < 520 ? 14 : 26;
+        const r = w < 520 ? 14 : 18;
+        const drawRoundFrame = (x, y, fw, fh, rad) => {
+          const rr = Math.min(rad, fw * 0.5, fh * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(x + rr, y);
+          ctx.lineTo(x + fw - rr, y);
+          ctx.quadraticCurveTo(x + fw, y, x + fw, y + rr);
+          ctx.lineTo(x + fw, y + fh - rr);
+          ctx.quadraticCurveTo(x + fw, y + fh, x + fw - rr, y + fh);
+          ctx.lineTo(x + rr, y + fh);
+          ctx.quadraticCurveTo(x, y + fh, x, y + fh - rr);
+          ctx.lineTo(x, y + rr);
+          ctx.quadraticCurveTo(x, y, x + rr, y);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        // 极淡暖灰外细线
+        ctx.strokeStyle = "rgba(168, 148, 120, 0.16)";
+        ctx.lineWidth = 1;
+        drawRoundFrame(pad - 4, pad - 4, w - (pad - 4) * 2, h - (pad - 4) * 2, r + 3);
+        ctx.stroke();
+
+        // 柔和灰绿手绘虚线主框
+        ctx.strokeStyle = "rgba(74, 126, 82, 0.24)";
+        ctx.lineWidth = 1.35;
+        ctx.setLineDash([7, 6]);
+        drawRoundFrame(pad, pad, w - pad * 2, h - pad * 2, r);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 2. 四角极淡铅笔/水彩风格松枝小红果小涂鸦（低对比不抢戏，大屏尤其精致）
+        const drawCornerSprig = (cx, cy, rot, scale) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          // 淡绿主枝
+          ctx.strokeStyle = "rgba(74, 134, 82, 0.34)";
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(28, 8, 56, 26);
+          ctx.stroke();
+
+          // 副小枝
+          ctx.strokeStyle = "rgba(92, 152, 96, 0.28)";
+          ctx.lineWidth = 1.65;
+          ctx.beginPath();
+          ctx.moveTo(14, 4);
+          ctx.quadraticCurveTo(26, -6, 39, -10);
+          ctx.moveTo(26, 10);
+          ctx.quadraticCurveTo(22, 26, 28, 36);
+          ctx.stroke();
+
+          // 细碎柔嫩松针笔触
+          const needles = [
+            [9, 2, 16, -9], [16, 4, 24, -7], [23, 7, 32, -3], [31, 11, 41, 4], [40, 16, 51, 12],
+            [11, 3, 7, 14], [19, 6, 15, 19], [30, 12, 27, 25], [39, 17, 39, 29], [47, 21, 52, 33],
+            [24, -3, 30, -14], [32, -6, 41, -15]
+          ];
+          ctx.strokeStyle = "rgba(88, 148, 92, 0.26)";
+          ctx.lineWidth = 1.5;
+          for (const [x0, y0, x1, y1] of needles) {
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+
+          // 3 颗温柔淡红冬青小果子
+          const berries = [[13, 10, 3.6], [19, 14, 3.2], [11, 17, 2.8]];
+          ctx.fillStyle = "rgba(206, 78, 66, 0.34)";
+          for (const [bx, by, br] of berries) {
+            ctx.beginPath();
+            ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        };
+
+        const sprigScale = w < 520 ? 0.88 : 1.18;
+        // 左上角垂落松枝
+        drawCornerSprig(pad + 6, pad + 6, 0.14, sprigScale);
+        // 右下角对称轻探松枝（避开底部按钮）
+        drawCornerSprig(w - pad - 6, h - pad - 6, Math.PI + 0.12, sprigScale * 0.94);
+
+        // 左下角与右上边缘两颗极淡的小星芒呼应
+        const drawFaintStar = (sx, sy, sr, col) => {
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.15;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-sr, 0); ctx.lineTo(sr, 0);
+          ctx.moveTo(0, -sr); ctx.lineTo(0, sr);
+          ctx.moveTo(-sr * 0.55, -sr * 0.55); ctx.lineTo(sr * 0.55, sr * 0.55);
+          ctx.moveTo(sr * 0.55, -sr * 0.55); ctx.lineTo(-sr * 0.55, sr * 0.55);
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawFaintStar(pad + (w < 520 ? 22 : 42), h - pad - (w < 520 ? 34 : 52), 7.5, "rgba(154, 174, 188, 0.34)");
+        drawFaintStar(w - pad - (w < 520 ? 64 : 88), pad + (w < 520 ? 24 : 36), 6.5, "rgba(232, 196, 98, 0.38)");
+      }
+
+      // 实时叠加树背后的柔和冬日水彩晕染 + 树底浅蓝灰手绘雪坡（随生长自然浮现）
+      renderTreeAtmosphere(ctx, reveal) {
+        if (reveal <= 0.01) return;
+        const w = this.width;
+        const h = this.height;
+        const cx = this.treeOriginX;
+        const treeMidY = this.treeOriginY + 0.44 * this.unit;
+        const horizonY = this.treeOriginY + 0.905 * this.unit;
+
+        ctx.save();
+        ctx.globalAlpha = reveal;
+
+        // 裁剪在明信片虚线画框内部，让水彩晕染和雪坡像真正画在卡片里一样干净利落
+        const pad = w < 520 ? 14 : 26;
+        const rad = w < 520 ? 14 : 18;
+        const fw = w - pad * 2;
+        const fh = h - pad * 2;
+        ctx.beginPath();
+        ctx.moveTo(pad + rad, pad);
+        ctx.lineTo(pad + fw - rad, pad);
+        ctx.quadraticCurveTo(pad + fw, pad, pad + fw, pad + rad);
+        ctx.lineTo(pad + fw, pad + fh - rad);
+        ctx.quadraticCurveTo(pad + fw, pad + fh, pad + fw - rad, pad + fh);
+        ctx.lineTo(pad + rad, pad + fh);
+        ctx.quadraticCurveTo(pad, pad + fh, pad, pad + fh - rad);
+        ctx.lineTo(pad, pad + rad);
+        ctx.quadraticCurveTo(pad, pad, pad + rad, pad);
+        ctx.closePath();
+        ctx.clip();
+
+        // A. 树背后 3 团柔和交叠的湿画法水彩晕染（奶油黄 + 浅薄荷灰绿 + 淡雾蓝）
+        const drawWash = (wx, wy, rad, rgb, alpha) => {
+          const g = ctx.createRadialGradient(wx, wy, rad * 0.08, wx, wy, rad);
+          g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+          g.addColorStop(0.58, `rgba(${rgb}, ${(alpha * 0.48).toFixed(3)})`);
+          g.addColorStop(0.86, `rgba(${rgb}, ${(alpha * 0.14).toFixed(3)})`);
+          g.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(wx, wy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        drawWash(cx, treeMidY - this.unit * 0.08, this.unit * 0.86, "248, 229, 158", 0.16);
+        drawWash(cx - this.unit * 0.28, treeMidY + this.unit * 0.12, this.unit * 0.72, "186, 218, 190", 0.14);
+        drawWash(cx + this.unit * 0.30, treeMidY + this.unit * 0.06, this.unit * 0.70, "186, 214, 234", 0.12);
+
+        // B. 树底柔和延伸的浅蓝灰水彩雪坡（让树稳稳站在冬日画纸上）
+        const fadeBot = Math.min(h, horizonY + this.unit * 0.42);
+        const snowGradA = ctx.createLinearGradient(0, horizonY - 12, 0, fadeBot);
+        snowGradA.addColorStop(0, "rgba(214, 226, 236, 0.32)");
+        snowGradA.addColorStop(0.45, "rgba(222, 231, 238, 0.16)");
+        snowGradA.addColorStop(1, "rgba(222, 231, 238, 0)");
+
+        ctx.fillStyle = snowGradA;
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY + this.unit * 0.04);
+        ctx.quadraticCurveTo(w * 0.26, horizonY - this.unit * 0.045, cx, horizonY + this.unit * 0.01);
+        ctx.quadraticCurveTo(w * 0.76, horizonY + this.unit * 0.055, w, horizonY - this.unit * 0.015);
+        ctx.lineTo(w, fadeBot);
+        ctx.lineTo(0, fadeBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // 远一层略微错落的第二道淡雪丘弧线
+        const snowGradB = ctx.createLinearGradient(0, horizonY - 4, 0, fadeBot);
+        snowGradB.addColorStop(0, "rgba(202, 216, 228, 0.24)");
+        snowGradB.addColorStop(0.5, "rgba(214, 224, 234, 0.10)");
+        snowGradB.addColorStop(1, "rgba(214, 224, 234, 0)");
+        ctx.fillStyle = snowGradB;
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY + this.unit * 0.005);
+        ctx.quadraticCurveTo(cx * 0.9, horizonY + this.unit * 0.075, w, horizonY + this.unit * 0.025);
+        ctx.lineTo(w, fadeBot);
+        ctx.lineTo(0, fadeBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // 极淡的手绘雪坡铅笔脊线（轻轻托住树底雪花）
+        ctx.strokeStyle = "rgba(154, 174, 190, 0.24)";
+        ctx.lineWidth = 1.25;
+        ctx.lineCap = "round";
+        ctx.setLineDash([12, 8, 28, 10]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.05, horizonY + this.unit * 0.03);
+        ctx.quadraticCurveTo(w * 0.26, horizonY - this.unit * 0.042, cx, horizonY + this.unit * 0.012);
+        ctx.quadraticCurveTo(w * 0.76, horizonY + this.unit * 0.052, w * 0.95, horizonY - this.unit * 0.005);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.restore();
+      }
+
+      /**
+       * 依据参考图片精准编排整棵手绘油画棒圣诞树的所有笔触与装饰坐标
+       */
+      buildArtworkBlueprint() {
+        const rng = createRng(20261224);
+
+        // 树体柔和蓬松的半宽轮廓函数（饱满温暖、略带左右不对称与自然松枝凹凸）
+        const treeHalfWidth = (ny, side) => {
+          const t = clamp(ny / 0.80, 0, 1);
+          const base = 0.068 + 0.472 * Math.pow(t, 0.82);
+          const tierWave = side < 0
+            ? Math.sin(t * Math.PI * 4.2 + 0.35) * 0.042 * (0.35 + t * 0.72)
+            : Math.sin(t * Math.PI * 4.1 - 0.5) * 0.040 * (0.35 + t * 0.72);
+          const skirtLift = t > 0.92 ? -(t - 0.92) * 0.32 : 0;
+          return Math.max(0.045, base + tierWave + skirtLift);
+        };
+
+        // 1. 底部淡淡灰蓝铅笔/蜡笔地面投影
+        this.shadowStrokes = [
+          { x0: -0.29, y0: 0.955, cx: -0.14, cy: 0.945, x1: 0.03, y1: 0.955, w: 0.024, color: "shadowGray", alpha: 0.42, startP: 0.00, endP: 0.06, drawn: 0 },
+          { x0: -0.25, y0: 0.972, cx: -0.02, cy: 0.968, x1: 0.25, y1: 0.962, w: 0.026, color: "shadowGray", alpha: 0.38, startP: 0.01, endP: 0.07, drawn: 0 },
+          { x0: 0.04,  y0: 0.950, cx: 0.19,  cy: 0.948, x1: 0.31, y1: 0.956, w: 0.022, color: "shadowGray", alpha: 0.36, startP: 0.02, endP: 0.08, drawn: 0 }
+        ];
+
+        // 2. 树干：约 10 根质朴的竖向棕色油画棒短条（带细小纸面缝隙，还原参考图手绘树干）
+        this.trunkStrokes = [];
+        const trunkColors = ["trunkDark", "trunkMid", "trunkWarm", "trunkMid", "trunkDark"];
+        const trunkCount = 10;
+        for (let i = 0; i < trunkCount; i++) {
+          const u = i / (trunkCount - 1) - 0.5; // -0.5 .. 0.5
+          const topX = u * 0.135 + (rng() - 0.5) * 0.008;
+          const botX = u * 0.168 + (rng() - 0.5) * 0.010;
+          const topY = 0.785 + rng() * 0.016;
+          const botY = 0.962 + (rng() - 0.5) * 0.028;
+          this.trunkStrokes.push({
+            x0: botX,
+            y0: botY,
+            cx: (topX + botX) * 0.5 + (rng() - 0.5) * 0.012,
+            cy: (topY + botY) * 0.5,
+            x1: topX,
+            y1: topY,
+            w: 0.0165 + rng() * 0.0055,
+            color: trunkColors[i % trunkColors.length],
+            alpha: 0.88 + rng() * 0.12,
+            startP: 0.02 + (i / trunkCount) * 0.04,
+            endP: 0.095 + (i / trunkCount) * 0.035,
+            drawn: 0
+          });
+        }
+
+        // 3. 树冠油画棒笔触（自下而上分层次铺色：深绿暗部 -> 翠绿中调 -> 浅灰绿提亮 -> 蓬松飞白针叶）
+        this.foliageStrokes = [];
+        const addFoliageLayer = (layerOpts) => {
+          const { rows, perRowScale, colors, widthRange, lenRange, alphaRange, timeOffset, jitterY } = layerOpts;
+          for (let r = rows - 1; r >= 0; r--) {
+            // 自下而上（ny 从 0.77 生长至 0.02）
+            const rowFrac = r / Math.max(1, rows - 1); // 1 = bottom, 0 = top
+            const ny = 0.025 + rowFrac * 0.735;
+            const hwL = treeHalfWidth(ny, -1);
+            const hwR = treeHalfWidth(ny, 1);
+            const count = Math.max(3, Math.round((3 + rowFrac * 11) * perRowScale));
+
+            for (let k = 0; k < count; k++) {
+              const u = count === 1 ? 0 : (k / (count - 1)) * 2 - 1; // -1 .. +1
+              const jitterU = u + (rng() - 0.5) * (1.2 / count);
+              const side = jitterU < 0 ? -1 : 1;
+              const hw = side < 0 ? hwL : hwR;
+              const radial = Math.min(1.06, Math.abs(jitterU));
+
+              // 笔触从内向外、向下斜扫，还原松针笔势
+              const startX = jitterU * hw * (0.42 + rng() * 0.32);
+              const startY = ny - 0.025 + (rng() - 0.5) * jitterY;
+
+              const strokeLen = (lenRange[0] + rng() * (lenRange[1] - lenRange[0])) * (0.48 + 0.62 * rowFrac);
+              // 越靠外侧角度越斜，中间趋于垂直向下
+              const baseAngle = Math.PI * 0.5 - jitterU * (0.58 + rng() * 0.24);
+              const angle = baseAngle + (rng() - 0.5) * 0.22;
+
+              let endX = startX + Math.cos(angle) * strokeLen;
+              let endY = startY + Math.sin(angle) * strokeLen;
+
+              // 将笔触末端自然收束在松树蓬松边界附近，保留毛茸茸锯齿外缘
+              const endHw = treeHalfWidth(clamp(endY, 0.02, 0.80), endX < 0 ? -1 : 1);
+              const maxAbsX = endHw * (0.95 + rng() * 0.14);
+              if (Math.abs(endX) > maxAbsX) {
+                endX = Math.sign(endX) * maxAbsX;
+              }
+              endY = Math.min(0.822 - Math.pow(Math.abs(endX) / 0.56, 2) * 0.02 + (rng() - 0.5) * 0.022, endY);
+
+              const midX = (startX + endX) * 0.5 + side * (0.008 + rng() * 0.018);
+              const midY = (startY + endY) * 0.5 - 0.006 + (rng() - 0.5) * 0.014;
+
+              // 有机弧形生长时序：中间略高先行抽出，两侧参差舒展并随高度微波动，彻底告别“平切横线”
+              const growHeightNorm = 1 - rowFrac; // 0 = bottom, 1 = top
+              const radialNorm = clamp(Math.abs(jitterU), 0, 1);
+              const centerLag = Math.pow(radialNorm, 1.25) * 0.068;
+              const asymWave = Math.sin(growHeightNorm * Math.PI * 6.0 + side * 0.95) * 0.020;
+              const startP = 0.060 + growHeightNorm * 0.365 + timeOffset * 0.88 + centerLag + asymWave + rng() * 0.042;
+              const endP = startP + 0.052 + rng() * 0.036;
+
+              this.foliageStrokes.push({
+                x0: startX,
+                y0: startY,
+                cx: midX,
+                cy: midY,
+                x1: endX,
+                y1: endY,
+                w: (widthRange[0] + rng() * (widthRange[1] - widthRange[0])) * (0.72 + 0.34 * rowFrac),
+                color: colors[Math.floor(rng() * colors.length)],
+                alpha: alphaRange[0] + rng() * (alphaRange[1] - alphaRange[0]),
+                startP,
+                endP,
+                drawn: 0
+              });
+            }
+          }
+        };
+
+        // 0. 蓬松饱满内芯厚涂铺底（拆成中心先长、左右参差下垂的三段弧线，彻底消除水平截断感）
+        for (let r = 15; r >= 0; r--) {
+          const rowFrac = r / 15;
+          const ny = 0.04 + rowFrac * 0.72;
+          const hwL = treeHalfWidth(ny, -1) * 0.86;
+          const hwR = treeHalfWidth(ny, 1) * 0.86;
+          const growHeightNorm = 1 - rowFrac;
+          const baseStart = 0.062 + growHeightNorm * 0.365;
+          const baseCols = ["pineMid", "pineDark", "pineBright", "pineSage"];
+          const colA = baseCols[r % baseCols.length];
+          const colB = baseCols[(r + 1) % baseCols.length];
+          const bw = 0.054 + rowFrac * 0.026;
+
+          // 中间先微微拱起抽出
+          this.foliageStrokes.push({
+            x0: -hwL * 0.36,
+            y0: ny + 0.012,
+            cx: (rng() - 0.5) * 0.03,
+            cy: ny - 0.028,
+            x1: hwR * 0.36,
+            y1: ny + 0.012,
+            w: bw,
+            color: colA,
+            alpha: 0.90,
+            creamy: true,
+            startP: baseStart + rng() * 0.014,
+            endP: baseStart + 0.052,
+            drawn: 0
+          });
+
+          // 左右两侧松枝略滞后、错落向外舒展
+          if (hwL > 0.09) {
+            const leftDelay = 0.028 + Math.max(0, Math.sin(growHeightNorm * 9.0 + 0.6)) * 0.022 + rng() * 0.018;
+            this.foliageStrokes.push({
+              x0: -hwL * 0.22,
+              y0: ny - 0.004,
+              cx: -hwL * 0.58,
+              cy: ny + 0.008,
+              x1: -hwL * 0.88,
+              y1: ny + 0.028,
+              w: bw * 0.92,
+              color: colB,
+              alpha: 0.88,
+              creamy: true,
+              startP: baseStart + leftDelay,
+              endP: baseStart + leftDelay + 0.048,
+              drawn: 0
+            });
+          }
+          if (hwR > 0.09) {
+            const rightDelay = 0.028 + Math.max(0, Math.cos(growHeightNorm * 8.5 - 0.5)) * 0.022 + rng() * 0.018;
+            this.foliageStrokes.push({
+              x0: hwR * 0.22,
+              y0: ny - 0.004,
+              cx: hwR * 0.58,
+              cy: ny + 0.008,
+              x1: hwR * 0.88,
+              y1: ny + 0.028,
+              w: bw * 0.92,
+              color: colA,
+              alpha: 0.88,
+              creamy: true,
+              startP: baseStart + rightDelay,
+              endP: baseStart + rightDelay + 0.048,
+              drawn: 0
+            });
+          }
+        }
+
+        // 底层：深松绿体块铺底（让树体饱满厚实，无透白空洞）
+        addFoliageLayer({
+          rows: 14,
+          perRowScale: 1.25,
+          colors: ["pineDeep", "pineDark", "pineDark", "pineMid"],
+          widthRange: [0.042, 0.058],
+          lenRange: [0.11, 0.18],
+          alphaRange: [0.85, 0.96],
+          timeOffset: 0.008,
+          jitterY: 0.032
+        });
+
+        // 中层：经典手绘绿松针斜刷（参考图主体鲜活绿色）
+        addFoliageLayer({
+          rows: 15,
+          perRowScale: 1.18,
+          colors: ["pineMid", "pineBright", "pineMid", "pineSage"],
+          widthRange: [0.028, 0.044],
+          lenRange: [0.10, 0.17],
+          alphaRange: [0.80, 0.94],
+          timeOffset: 0.038,
+          jitterY: 0.030
+        });
+
+        // 浅层：浅鼠尾草绿 + 粉嫩柔和反光松叶（赋予油画棒蓬松立体感）
+        addFoliageLayer({
+          rows: 13,
+          perRowScale: 0.92,
+          colors: ["pineSage", "pinePale", "pineBright", "pineSage"],
+          widthRange: [0.020, 0.032],
+          lenRange: [0.075, 0.145],
+          alphaRange: [0.64, 0.84],
+          timeOffset: 0.064,
+          jitterY: 0.028
+        });
+
+        // 点睛层：稀疏的浅白绿干刷扫痕（还原参考图枝桠间透气的粉笔亮调）
+        addFoliageLayer({
+          rows: 10,
+          perRowScale: 0.48,
+          colors: ["pineCream", "pinePale"],
+          widthRange: [0.012, 0.020],
+          lenRange: [0.06, 0.115],
+          alphaRange: [0.46, 0.68],
+          timeOffset: 0.086,
+          jitterY: 0.026
+        });
+
+        // 4. 环绕树身的白色蜡笔彩带弧线（还原参考图优雅飘逸的白色粉笔丝带）
+        this.garlandStrokes = [
+          // 底层大弧线：从左下角斜向右下方轻轻绕过
+          { x0: -0.40, y0: 0.67, cx: -0.02, cy: 0.80, x1: 0.36, y1: 0.66, w: 0.0165, color: "chalkWhite", creamy: true, alpha: 0.92, startP: 0.48, endP: 0.58, drawn: 0 },
+          // 中下段弧线：从左侧中下向右中攀升
+          { x0: -0.41, y0: 0.57, cx: -0.10, cy: 0.47, x1: 0.31, y1: 0.44, w: 0.0155, color: "chalkWhite", creamy: true, alpha: 0.90, startP: 0.52, endP: 0.61, drawn: 0 },
+          // 中上段弧线：轻绕右腰至左上
+          { x0: -0.16, y0: 0.43, cx: 0.14,  cy: 0.49, x1: 0.31, y1: 0.40, w: 0.0145, color: "chalkWhite", creamy: true, alpha: 0.86, startP: 0.55, endP: 0.63, drawn: 0 },
+          // 顶部柔美小弧：从树顶右侧向内卷曲
+          { x0: 0.06,  y0: 0.07, cx: 0.16,  cy: 0.16, x1: 0.03, y1: 0.26, w: 0.015,  color: "chalkWhite", creamy: true, alpha: 0.88, startP: 0.58, endP: 0.65, drawn: 0 },
+          // 右下角细短亮带
+          { x0: 0.20,  y0: 0.63, cx: 0.31,  cy: 0.72, x1: 0.42, y1: 0.67, w: 0.014,  color: "chalkWhite", creamy: true, alpha: 0.84, startP: 0.54, endP: 0.62, drawn: 0 }
+        ];
+
+        // 少量压在白色丝带之上的细松枝笔触，让彩带仿佛真正穿梭在树叶之间
+        this.overlayLeafStrokes = [
+          { x0: -0.22, y0: 0.50, cx: -0.24, cy: 0.54, x1: -0.26, y1: 0.59, w: 0.016, color: "pineMid",  alpha: 0.78, startP: 0.60, endP: 0.65, drawn: 0 },
+          { x0: 0.12,  y0: 0.43, cx: 0.14,  cy: 0.47, x1: 0.16,  y1: 0.51, w: 0.015, color: "pineDark", alpha: 0.76, startP: 0.61, endP: 0.66, drawn: 0 },
+          { x0: -0.08, y0: 0.70, cx: -0.09, cy: 0.75, x1: -0.10, y1: 0.80, w: 0.017, color: "pineMid",  alpha: 0.78, startP: 0.59, endP: 0.64, drawn: 0 }
+        ];
+
+        // 5. 树顶蓝星正下方的两抹手绘小红丝带
+        this.topRibbonStrokes = [
+          { x0: -0.02, y0: 0.018, cx: -0.06, cy: 0.062, x1: -0.09, y1: 0.102, w: 0.022, color: "coralRibbon", creamy: true, alpha: 0.94, startP: 0.72, endP: 0.77, drawn: 0 },
+          { x0: 0.025, y0: 0.018, cx: 0.075, cy: 0.062, x1: 0.11,  y1: 0.098, w: 0.022, color: "coralRibbon", creamy: true, alpha: 0.94, startP: 0.73, endP: 0.78, drawn: 0 }
+        ];
+
+        // 6. 树上的手绘彩球（严格对照参考图配色与排布，确保每一颗都紧贴松枝！）
+        const yellowCoords = [
+          [-0.03, 0.15, 0.026], [0.05, 0.14, 0.027], [-0.14, 0.25, 0.023],
+          [-0.21, 0.29, 0.024], [-0.11, 0.34, 0.030], [0.16, 0.31, 0.028],
+          [0.21, 0.40, 0.031], [0.12, 0.41, 0.034], [0.00, 0.43, 0.032],
+          [-0.10, 0.44, 0.030], [-0.20, 0.44, 0.029], [-0.22, 0.55, 0.026],
+          [-0.13, 0.58, 0.034], [-0.02, 0.59, 0.024], [0.24, 0.58, 0.034],
+          [0.34, 0.59, 0.038], [0.15, 0.69, 0.029], [-0.01, 0.69, 0.026],
+          [-0.35, 0.75, 0.030], [-0.41, 0.74, 0.024], [0.40, 0.71, 0.028]
+        ];
+        const redCoords = [
+          [-0.11, 0.13, 0.019], [0.14, 0.17, 0.019], [-0.01, 0.25, 0.018],
+          [-0.21, 0.35, 0.020], [0.23, 0.36, 0.020], [0.19, 0.47, 0.020],
+          [0.05, 0.52, 0.019], [-0.26, 0.48, 0.021], [-0.11, 0.53, 0.021],
+          [-0.37, 0.61, 0.023], [-0.19, 0.77, 0.020], [0.13, 0.73, 0.020],
+          [-0.01, 0.77, 0.018], [-0.43, 0.75, 0.019], [-0.30, 0.84, 0.019],
+          [0.42, 0.79, 0.020]
+        ];
+        const whiteCoords = [
+          [0.03, 0.31, 0.026], [-0.07, 0.48, 0.024], [-0.09, 0.69, 0.025],
+          [-0.31, 0.54, 0.022], [0.21, 0.66, 0.023], [0.32, 0.75, 0.020]
+        ];
+
+        this.ornaments = [];
+        const registerOrnaments = (list, kind, colorKey) => {
+          list.forEach(([x, y, r]) => {
+            const hNorm = clamp(1 - y / 0.85, 0, 1);
+            const appearP = 0.55 + hNorm * 0.20 + (rng() - 0.5) * 0.03;
+            this.ornaments.push({
+              x,
+              y,
+              r,
+              kind,
+              color: colorKey,
+              appearP,
+              phase: rng() * Math.PI * 2,
+              wiggle: 0,
+              wiggleVel: 0,
+              stampIdx: Math.floor(rng() * 3),
+              rot: rng() * Math.PI * 2,
+              poppedSound: false
+            });
+          });
+        };
+
+        registerOrnaments(yellowCoords, "yellow", "butterYellow");
+        registerOrnaments(redCoords, "red", "berryRed");
+        registerOrnaments(whiteCoords, "white", "chalkWhite");
+
+        // 参考图里最可爱的小彩蛋：树身中下偏右的一颗暖黄色蜡笔小爱心！
+        this.heartOrnament = {
+          x: 0.065,
+          y: 0.64,
+          size: 0.056,
+          appearP: 0.64,
+          phase: 1.2,
+          wiggle: 0,
+          wiggleVel: 0
+        };
+
+        // 垂挂在树底与右侧边缘的浅蓝色手绘小吊球（微风与触碰时会轻轻摇摆）
+        this.blueBaubles = [
+          { x: -0.195, y: 0.845, r: 0.023, appearP: 0.63, sway: 0, swayVel: 0, phase: 0.4 },
+          { x: 0.285,  y: 0.865, r: 0.026, appearP: 0.65, sway: 0, swayVel: 0, phase: 1.9 },
+          { x: 0.415,  y: 0.520, r: 0.021, appearP: 0.68, sway: 0, swayVel: 0, phase: 3.1 },
+          { x: 0.435,  y: 0.810, r: 0.019, appearP: 0.66, sway: 0, swayVel: 0, phase: 4.5 }
+        ];
+
+        // 7. 树两侧欢快绽放的彩色蜡笔烟花弧线（饱满油画棒笔触，复刻参考图彩虹粉彩排布！）
+        this.fireworkArcs = [
+          // 左侧由上到下
+          { x0: -0.21, y0: 0.14, cx: -0.25, cy: 0.07, x1: -0.27, y1: 0.01, w: 0.020, color: "fwPink",    creamy: true, delay: 0.00 },
+          { x0: -0.25, y0: 0.20, cx: -0.30, cy: 0.13, x1: -0.35, y1: 0.06, w: 0.021, color: "fwSkyBlue", creamy: true, delay: 0.01 },
+          { x0: -0.27, y0: 0.25, cx: -0.35, cy: 0.16, x1: -0.44, y1: 0.11, w: 0.022, color: "fwGreen",   creamy: true, delay: 0.015 },
+          { x0: -0.31, y0: 0.30, cx: -0.38, cy: 0.25, x1: -0.45, y1: 0.21, w: 0.020, color: "fwOrange",  creamy: true, delay: 0.02 },
+          { x0: -0.36, y0: 0.35, cx: -0.46, cy: 0.29, x1: -0.56, y1: 0.26, w: 0.020, color: "fwPink",    creamy: true, delay: 0.025 },
+          { x0: -0.38, y0: 0.41, cx: -0.49, cy: 0.36, x1: -0.59, y1: 0.38, w: 0.024, color: "fwPurple",  creamy: true, delay: 0.03 },
+          { x0: -0.41, y0: 0.45, cx: -0.50, cy: 0.43, x1: -0.57, y1: 0.46, w: 0.019, color: "fwGreen",   creamy: true, delay: 0.035 },
+          { x0: -0.44, y0: 0.51, cx: -0.54, cy: 0.50, x1: -0.62, y1: 0.55, w: 0.022, color: "fwSkyBlue", creamy: true, delay: 0.04 },
+          { x0: -0.40, y0: 0.56, cx: -0.47, cy: 0.57, x1: -0.52, y1: 0.62, w: 0.022, color: "fwOrange",  creamy: true, delay: 0.045 },
+          { x0: -0.47, y0: 0.59, cx: -0.55, cy: 0.61, x1: -0.61, y1: 0.66, w: 0.021, color: "fwPurple",  creamy: true, delay: 0.05 },
+          { x0: -0.44, y0: 0.63, cx: -0.49, cy: 0.66, x1: -0.53, y1: 0.70, w: 0.021, color: "fwCoral",   creamy: true, delay: 0.055 },
+
+          // 右侧由上到下
+          { x0: 0.19, y0: 0.11, cx: 0.22, cy: 0.06, x1: 0.26, y1: 0.01, w: 0.019, color: "fwSkyBlue", creamy: true, delay: 0.005 },
+          { x0: 0.25, y0: 0.17, cx: 0.31, cy: 0.09, x1: 0.38, y1: 0.04, w: 0.024, color: "fwPurple",  creamy: true, delay: 0.015 },
+          { x0: 0.29, y0: 0.24, cx: 0.37, cy: 0.16, x1: 0.46, y1: 0.12, w: 0.026, color: "fwCoral",   creamy: true, delay: 0.02 },
+          { x0: 0.33, y0: 0.29, cx: 0.40, cy: 0.25, x1: 0.47, y1: 0.22, w: 0.019, color: "fwYellow",  creamy: true, delay: 0.025 },
+          { x0: 0.36, y0: 0.35, cx: 0.45, cy: 0.30, x1: 0.55, y1: 0.28, w: 0.022, color: "fwGreen",   creamy: true, delay: 0.03 },
+          { x0: 0.37, y0: 0.40, cx: 0.48, cy: 0.35, x1: 0.59, y1: 0.37, w: 0.024, color: "fwYellow",  creamy: true, delay: 0.035 },
+          { x0: 0.42, y0: 0.45, cx: 0.50, cy: 0.45, x1: 0.56, y1: 0.50, w: 0.021, color: "fwPink",    creamy: true, delay: 0.04 },
+          { x0: 0.48, y0: 0.54, cx: 0.55, cy: 0.57, x1: 0.61, y1: 0.64, w: 0.022, color: "fwSkyBlue", creamy: true, delay: 0.045 }
+        ];
+
+        // 烟花周围飞散的手绘彩色圆点
+        this.confettiDots = [
+          [-0.31, 0.02, 0.012, "fwYellow"], [-0.17, 0.06, 0.015, "berryRed"],
+          [-0.44, 0.20, 0.019, "fwOrange"], [-0.36, 0.45, 0.014, "berryRed"],
+          [-0.57, 0.72, 0.021, "fwYellow"], [-0.60, 0.80, 0.014, "fwSkyBlue"],
+          [0.28, 0.00, 0.012, "fwYellow"],  [0.14, 0.04, 0.015, "fwOrange"],
+          [0.49, 0.16, 0.015, "fwPink"],    [0.57, 0.49, 0.018, "fwOrange"],
+          [0.41, 0.49, 0.014, "fwOrange"],  [0.59, 0.73, 0.008, "fwGreen"],
+          [0.21, 0.87, 0.009, "fwYellow"],  [-0.22, 0.84, 0.008, "fwYellow"]
+        ].map(([x, y, r, color], idx) => ({
+          x, y, r, color,
+          appearP: 0.84 + (idx % 6) * 0.018,
+          phase: rng() * Math.PI * 2
+        }));
+
+        // 树侧的小手绘黄星星
+        this.miniStars = [
+          { x: -0.33, y: 0.30, r: 0.032, rot: -0.18, appearP: 0.85 },
+          { x: 0.21,  y: 0.11, r: 0.022, rot: 0.22,  appearP: 0.87 }
+        ];
+
+        // 8. 地面精致的浅蓝灰放射线手绘雪花/星芒（参考图底部 4 朵标志性线描雪花）
+        this.groundSnowflakes = [
+          { x: -0.50, y: 0.99, r: 0.068, rays: 12, appearP: 0.86 },
+          { x: -0.22, y: 0.955, r: 0.056, rays: 11, appearP: 0.88 },
+          { x: 0.21,  y: 0.955, r: 0.058, rays: 12, appearP: 0.89 },
+          { x: 0.47,  y: 0.99, r: 0.072, rays: 13, appearP: 0.91 }
+        ].map((sf) => {
+          const rayList = [];
+          for (let i = 0; i < sf.rays; i++) {
+            const baseA = (i / sf.rays) * Math.PI * 2 + (rng() - 0.5) * 0.14;
+            rayList.push({
+              angle: baseA,
+              inner: 0.16 + rng() * 0.14,
+              outer: 0.65 + rng() * 0.40,
+              dotted: rng() < 0.35
+            });
+          }
+          return { ...sf, rayList };
+        });
+
+        // 左下角俏皮的小黄蜡笔波浪涂鸦（参考图原版小细节！）
+        this.yellowSquiggle = {
+          pts: [
+            [-0.49, 0.89], [-0.475, 0.855], [-0.46, 0.892],
+            [-0.445, 0.862], [-0.43, 0.902], [-0.405, 0.908]
+          ],
+          appearP: 0.90
+        };
+      }
+
+      initAmbientSnow() {
+        this.ambientSnow = [];
+        const count = this.width < 520 ? 30 : 46;
+        for (let i = 0; i < count; i++) {
+          this.ambientSnow.push(this.createSnowParticle(true));
+        }
+      }
+
+      createSnowParticle(randomY = false) {
+        const roll = Math.random();
+        const isStarburst = roll < 0.36;
+        const isSoftBokeh = roll >= 0.36 && roll < 0.62;
+        return {
+          x: Math.random() * this.width,
+          y: randomY ? Math.random() * this.height : -20,
+          r: isStarburst ? (4.8 + Math.random() * 6.2) : isSoftBokeh ? (4.2 + Math.random() * 4.8) : (2.0 + Math.random() * 3.0),
+          vy: isSoftBokeh ? (10 + Math.random() * 14) : (14 + Math.random() * 20),
+          vx: (Math.random() - 0.5) * 14,
+          phase: Math.random() * Math.PI * 2,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.45,
+          isStarburst,
+          isSoftBokeh,
+          color: Math.random() < 0.24 ? "fwYellow" : (Math.random() < 0.42 ? "fwSkyBlue" : "snowGrayBlue"),
+          alpha: isSoftBokeh ? (0.14 + Math.random() * 0.16) : (0.20 + Math.random() * 0.30)
+        };
+      }
+
+      // 绘制一段逼真的干刷油画棒曲线笔触（支持从 t0 续画到 t1，可选水平展开缩放）
+      drawPastelCurveSegment(ctx, stroke, t0, t1, xScale = 1.0) {
+        if (t1 <= t0) return;
+        const p0 = this.toScreen(stroke.x0 * xScale, stroke.y0);
+        const pc = this.toScreen(stroke.cx * xScale, stroke.cy);
+        const p1 = this.toScreen(stroke.x1 * xScale, stroke.y1);
+
+        const approxLen = Math.hypot(pc.x - p0.x, pc.y - p0.y) + Math.hypot(p1.x - pc.x, p1.y - pc.y);
+        const baseW = Math.max(3, stroke.w * this.unit);
+        const stepPx = Math.max(1.8, baseW * 0.19);
+        const totalSteps = Math.max(4, Math.ceil(approxLen / stepPx));
+
+        const iStart = Math.floor(t0 * totalSteps);
+        const iEnd = Math.ceil(t1 * totalSteps);
+        const sourceBank = stroke.creamy ? this.creamyStamps : this.stamps;
+        const variants = sourceBank[stroke.color] || sourceBank.pineMid;
+
+        ctx.save();
+        for (let i = iStart; i <= iEnd; i++) {
+          const t = clamp(i / totalSteps, 0, 1);
+          if (t < t0 && i !== iStart) continue;
+          const inv = 1 - t;
+          const x = inv * inv * p0.x + 2 * inv * t * pc.x + t * t * p1.x;
+          const y = inv * inv * p0.y + 2 * inv * t * pc.y + t * t * p1.y;
+
+          // 首尾略收细、尾端带干刷飞白
+          const taper = Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.88 + 0.16);
+          const sz = baseW * (0.68 + 0.45 * taper);
+          const fadeTail = t > 0.82 ? (1 - (t - 0.82) / 0.22) : 1;
+          const stamp = variants[(i * 7 + Math.round(stroke.x0 * 100)) & 3 ? (i % 3) : 0];
+
+          // 轻微确定性手绘抖动
+          const jitterA = Math.sin(i * 12.7 + stroke.y0 * 97) * 0.9;
+          const jitterB = Math.cos(i * 19.3 + stroke.x1 * 83) * 0.9;
+
+          ctx.globalAlpha = clamp(stroke.alpha * fadeTail * (0.65 + 0.35 * taper), 0.08, 1);
+          ctx.save();
+          ctx.translate(x + jitterA, y + jitterB);
+          ctx.rotate((i * 1.37 + stroke.x0 * 11) % (Math.PI * 2));
+          ctx.drawImage(stamp, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 将所有静态图层笔触重置（用于重播生长）
+      resetStaticLayer() {
+        this.trunkPaintCtx.clearRect(0, 0, this.width, this.height);
+        this.paintCtx.clearRect(0, 0, this.width, this.height);
+        const resetList = (list) => {
+          for (const s of list) s.drawn = 0;
+        };
+        resetList(this.shadowStrokes);
+        resetList(this.trunkStrokes);
+        resetList(this.foliageStrokes);
+        resetList(this.garlandStrokes);
+        resetList(this.overlayLeafStrokes);
+        resetList(this.topRibbonStrokes);
+        for (const o of this.ornaments) o.poppedSound = false;
+      }
+
+      // 窗口尺寸变化时快速按当前进度重建离屏画布
+      rebakeStaticLayerUpTo(gp) {
+        this.resetStaticLayer();
+        this.advanceStaticLayer(gp);
+      }
+
+      // 增量把新生长出的油画棒笔触分别画到固定树干层与微风树冠层
+      advanceStaticLayer(gp) {
+        const trunkGroups = [this.shadowStrokes, this.trunkStrokes];
+        for (const list of trunkGroups) {
+          for (const s of list) {
+            if (gp <= s.startP || s.drawn >= 1) continue;
+            const targetT = clamp((gp - s.startP) / Math.max(0.001, s.endP - s.startP), 0, 1);
+            if (targetT > s.drawn + 0.002) {
+              this.drawPastelCurveSegment(this.trunkPaintCtx, s, s.drawn, targetT);
+              s.drawn = targetT;
+            }
+          }
+        }
+        const canopyGroups = [
+          this.foliageStrokes,
+          this.garlandStrokes,
+          this.overlayLeafStrokes,
+          this.topRibbonStrokes
+        ];
+        for (const list of canopyGroups) {
+          for (const s of list) {
+            if (gp <= s.startP || s.drawn >= 1) continue;
+            const targetT = clamp((gp - s.startP) / Math.max(0.001, s.endP - s.startP), 0, 1);
+            if (targetT > s.drawn + 0.002) {
+              this.drawPastelCurveSegment(this.paintCtx, s, s.drawn, targetT);
+              s.drawn = targetT;
+            }
+          }
+        }
+      }
+
+      // 触发从贺卡落种 -> 逐笔生长圣诞树
+      startTreeGrowth(originX, originY, onComplete) {
+        this.onTreeComplete = onComplete;
+        this.resetStaticLayer();
+        this.growthProgress = 0;
+        this.titleTriggered = false;
+        this.starFanfarePlayed = false;
+        this.starBounce = 0;
+
+        // 重置 "Merry Christmas !" 手写动画
+        if (window.__resetHandTitle) window.__resetHandTitle();
+
+        const basePos = this.toScreen(0, 0.90);
+        this.seed = {
+          sx: originX,
+          sy: originY,
+          x: originX,
+          y: originY,
+          tx: basePos.x,
+          ty: basePos.y
+        };
+
+        this.spawnPastelConfetti(originX, originY, 26);
+        if (this.audio.ctx && this.audio.ctx.state === "suspended" && !this.audio.isMuted) {
+          this.audio.ctx.resume().catch(() => {});
+        }
+        this.audio.setCrayonScratch(0, 0);
+
+        // 重置雪橇安排（等这棵树长成后 2.6s 惊喜出场）
+        this.sleigh = null;
+        this.sleighTrail = [];
+        this.nextSleighAt = Infinity;
+
+        this.mode = "seed_drop";
+        this.stateStartTime = performance.now();
+      }
+
+      spawnPastelConfetti(x, y, count = 22) {
+        const colors = ["fwYellow", "fwCoral", "fwSkyBlue", "fwPurple", "fwGreen", "fwOrange", "fwPink"];
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+          const spd = 48 + Math.random() * 140;
+          this.burstParticles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            size: 5 + Math.random() * 8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 0,
+            maxLife: 0.75 + Math.random() * 0.65,
+            rot: Math.random() * Math.PI * 2,
+            isStar: Math.random() < 0.3
+          });
+        }
+      }
+
+      // 在画纸空白处点击时，绽放一朵手绘蜡笔烟花 / 小雪花
+      spawnTapDoodle(x, y) {
+        const colors = ["fwCoral", "fwYellow", "fwSkyBlue", "fwPurple", "fwOrange", "fwGreen", "fwPink"];
+        const kind = Math.random() < 0.62 ? "firework" : "snowflake";
+        const rays = [];
+        const n = kind === "firework" ? (8 + Math.floor(Math.random() * 4)) : 10;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+          rays.push({
+            angle: a,
+            len: (kind === "firework" ? 26 : 18) + Math.random() * 24,
+            bend: (Math.random() - 0.5) * 0.42,
+            color: kind === "firework" ? colors[Math.floor(Math.random() * colors.length)] : "snowGrayBlue"
+          });
+        }
+        this.tapDoodles.push({
+          x,
+          y,
+          kind,
+          rays,
+          life: 0,
+          maxLife: 3.4
+        });
+        this.spawnPastelConfetti(x, y, 10);
+      }
+
+      // 绘制手绘 5 角星（用于树顶经典蓝黄星与小黄星）
+      drawHandStar(ctx, x, y, outerR, innerR, rot, mode = "blueTop") {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        const buildStarPts = (R, r) => {
+          const pts = [];
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5;
+            const rad = i % 2 === 0 ? R : r;
+            // 微弱手绘不规则感
+            const wobble = 1 + Math.sin(i * 3.7) * 0.035;
+            pts.push({ x: Math.cos(a) * rad * wobble, y: Math.sin(a) * rad * wobble });
+          }
+          return pts;
+        };
+
+        const fillPolygon = (pts, fillStyle, strokeStyle, lineW) => {
+          ctx.beginPath();
+          pts.forEach((p, idx) => {
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.closePath();
+          if (fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+          }
+          if (strokeStyle) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = lineW;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+        };
+
+        if (mode === "blueTop") {
+          const outerPts = buildStarPts(outerR, innerR);
+          const midPts = buildStarPts(outerR * 0.72, innerR * 0.70);
+          const corePts = buildStarPts(outerR * 0.46, innerR * 0.36);
+
+          // 外层极轻柔的纸面暖晕（点击蓝星时才会更明显亮起，日常保持纸绘清新感）
+          if (this.starGlowBoost > 0.02) {
+            const glow = ctx.createRadialGradient(0, 0, outerR * 0.2, 0, 0, outerR * 1.45);
+            glow.addColorStop(0, `rgba(250, 228, 120, ${this.starGlowBoost * 0.34})`);
+            glow.addColorStop(1, "rgba(250, 228, 120, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, outerR * 1.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 1. 蓝色主体填充
+          fillPolygon(outerPts, "#669cd0", "#3a6ca0", Math.max(2.6, outerR * 0.115));
+
+          // 2. 用蓝色蜡笔印章叠加笔触粗糙质感
+          const blueStamp = this.stamps.starBlueMid[0];
+          const deepStamp = this.stamps.starBlueDeep[1];
+          ctx.save();
+          ctx.beginPath();
+          outerPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.clip();
+          for (let i = 0; i < 10; i++) {
+            const p = outerPts[i];
+            ctx.globalAlpha = 0.55;
+            const sz = outerR * 0.55;
+            ctx.drawImage(blueStamp, p.x * 0.58 - sz * 0.5, p.y * 0.58 - sz * 0.5, sz, sz);
+          }
+          ctx.restore();
+
+          // 3. 沿着外轮廓加一层蜡笔颗粒描边
+          for (let i = 0; i < 10; i++) {
+            const pA = outerPts[i];
+            const pB = outerPts[(i + 1) % 10];
+            for (let s = 0; s <= 4; s++) {
+              const t = s / 4;
+              const px = pA.x + (pB.x - pA.x) * t;
+              const py = pA.y + (pB.y - pA.y) * t;
+              const sz = Math.max(4, outerR * 0.19);
+              ctx.globalAlpha = 0.62;
+              ctx.drawImage(deepStamp, px - sz * 0.5, py - sz * 0.5, sz, sz);
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          // 4. 奶白色内星 + 温暖淡黄星心（精准还原参考图的双层发光蓝星！）
+          fillPolygon(midPts, "#fffdf5", "rgba(155, 198, 232, 0.65)", Math.max(1.2, outerR * 0.04));
+          fillPolygon(corePts, "#f8e072", null, 0);
+
+          // 5. 5 条淡淡暖黄内射线
+          ctx.strokeStyle = "rgba(246, 212, 86, 0.82)";
+          ctx.lineWidth = Math.max(1.4, outerR * 0.055);
+          ctx.lineCap = "round";
+          for (let i = 0; i < 5; i++) {
+            const tip = midPts[i * 2];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(tip.x * 0.85, tip.y * 0.85);
+            ctx.stroke();
+          }
+        } else {
+          // 俏皮小黄手绘星
+          const pts = buildStarPts(outerR, innerR);
+          fillPolygon(pts, "#f7dc64", "#ecd050", Math.max(1.2, outerR * 0.14));
+          const yStamp = this.stamps.butterYellow[0];
+          ctx.globalAlpha = 0.72;
+          ctx.drawImage(yStamp, -outerR * 0.9, -outerR * 0.9, outerR * 1.8, outerR * 1.8);
+        }
+        ctx.restore();
+      }
+
+      // 绘制手绘暖黄蜡笔小爱心（参考图里的暖心细节）
+      drawHandHeart(ctx, x, y, size, scale, wiggle) {
+        if (scale <= 0.01) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(wiggle * 0.18 - 0.12);
+        ctx.scale(scale, scale);
+
+        const s = size * this.unit;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.34);
+        ctx.bezierCurveTo(-s * 0.55, -s * 0.02, -s * 0.52, -s * 0.55, -s * 0.14, -s * 0.44);
+        ctx.bezierCurveTo(-s * 0.02, -s * 0.40, 0, -s * 0.25, 0, -s * 0.20);
+        ctx.bezierCurveTo(0, -s * 0.25, s * 0.04, -s * 0.42, s * 0.18, -s * 0.45);
+        ctx.bezierCurveTo(s * 0.56, -s * 0.54, s * 0.54, -s * 0.02, 0, s * 0.34);
+        ctx.closePath();
+
+        ctx.fillStyle = "rgba(250, 228, 114, 0.95)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(246, 210, 74, 0.72)";
+        ctx.lineWidth = Math.max(1.5, s * 0.08);
+        ctx.stroke();
+
+        // 叠一层柔和蜡笔质感
+        const stamp = this.stamps.lemonGlow[1];
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(stamp, -s * 0.52, -s * 0.48, s * 1.04, s * 0.92);
+        ctx.restore();
+      }
+
+      // 绘制精致的浅蓝灰线描雪花星芒
+      drawSketchSnowflake(ctx, x, y, radius, rayList, progress, alpha = 0.85) {
+        if (progress <= 0.01) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.strokeStyle = `rgba(146, 163, 178, ${alpha})`;
+        ctx.fillStyle = `rgba(146, 163, 178, ${alpha * 0.9})`;
+        ctx.lineCap = "round";
+
+        for (let i = 0; i < rayList.length; i++) {
+          const ray = rayList[i];
+          const localP = clamp((progress - (i / rayList.length) * 0.35) / 0.65, 0, 1);
+          if (localP <= 0) continue;
+          const r0 = radius * ray.inner;
+          const r1 = r0 + (radius * ray.outer - r0) * easeOutCubic(localP);
+          const ca = Math.cos(ray.angle);
+          const sa = Math.sin(ray.angle);
+
+          ctx.lineWidth = 1.05 + (i % 2) * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(ca * r0, sa * r0);
+          ctx.lineTo(ca * r1, sa * r1);
+          ctx.stroke();
+
+          if (ray.dotted && localP > 0.75) {
+            ctx.beginPath();
+            ctx.arc(ca * (r1 + 3), sa * (r1 + 3), 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 绘制树上圆球、红果、白雪团与摇摆小蓝球
+      renderDynamicTreeDetails(ctx, timeSec, dt) {
+        const gp = this.growthProgress;
+        const beat = this.musicPulse;
+
+        // A. 奶油黄光球 + 莓果红圆点 + 白色棉绒雪团
+        for (const o of this.ornaments) {
+          if (gp < o.appearP) continue;
+          const rawT = clamp((gp - o.appearP) / 0.09, 0, 1);
+          const popScale = easeOutBack(rawT);
+
+          if (this.mode === "growing" && !o.poppedSound && rawT > 0.15) {
+            o.poppedSound = true;
+            const now = performance.now();
+            if (now - this.lastPopSoundAt > 115) {
+              this.lastPopSoundAt = now;
+              this.audio.playPopNote(clamp(1 - o.y / 0.85, 0, 1));
+            }
+          }
+
+          // 弹性阻尼晃动更新
+          o.wiggleVel += (-o.wiggle * 62 - o.wiggleVel * 6.5) * dt;
+          o.wiggle += o.wiggleVel * dt;
+
+          const pos = this.toScreen(o.x, o.y);
+          const breath = o.kind === "yellow"
+            ? (1 + 0.045 * Math.sin(timeSec * 2.5 + o.phase) + beat * 0.08 + this.starGlowBoost * 0.09)
+            : (1 + 0.02 * Math.sin(timeSec * 2.1 + o.phase));
+          const rad = o.r * this.unit * popScale * breath;
+          const ox = pos.x + this.getBreezeOffsetX(o.y, timeSec) + o.wiggle * 7;
+          const oy = pos.y + Math.abs(o.wiggle) * 2;
+
+          // 暖黄色灯球在画纸上带有一层极柔和的蜂蜜暖晕
+          if (o.kind === "yellow") {
+            const g = ctx.createRadialGradient(ox, oy, rad * 0.2, ox, oy, rad * 1.9);
+            g.addColorStop(0, `rgba(255, 232, 118, ${0.32 + beat * 0.18 + this.starGlowBoost * 0.2})`);
+            g.addColorStop(1, "rgba(255, 232, 118, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(ox, oy, rad * 1.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const stamp = this.creamyStamps[o.color][o.stampIdx];
+          const drawSz = rad * 2.48;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(o.rot + o.wiggle * 0.45);
+          ctx.globalAlpha = o.kind === "white" ? 0.96 : 0.98;
+          ctx.drawImage(stamp, -drawSz * 0.5, -drawSz * 0.5, drawSz, drawSz);
+          // 再轻叠一层中心高光增强饱满油画棒覆盖力
+          if (o.kind === "yellow") {
+            ctx.globalAlpha = 0.72;
+            ctx.drawImage(this.creamyStamps.lemonGlow[(o.stampIdx + 1) % 3], -drawSz * 0.38, -drawSz * 0.38, drawSz * 0.76, drawSz * 0.76);
+          }
+          ctx.restore();
+        }
+
+        // B. 树身中下的小黄爱心彩蛋
+        if (gp >= this.heartOrnament.appearP) {
+          const h = this.heartOrnament;
+          h.wiggleVel += (-h.wiggle * 54 - h.wiggleVel * 6) * dt;
+          h.wiggle += h.wiggleVel * dt;
+          const hScale = easeOutBack((gp - h.appearP) / 0.10) * (1 + 0.045 * Math.sin(timeSec * 2.4 + h.phase) + beat * 0.07);
+          const hp = this.toScreen(h.x, h.y);
+          this.drawHandHeart(ctx, hp.x + this.getBreezeOffsetX(h.y, timeSec), hp.y, h.size, hScale, h.wiggle);
+        }
+
+        // C. 挂在树底的浅蓝色手绘小吊球（带小挂钩与微风钟摆）
+        for (const b of this.blueBaubles) {
+          if (gp < b.appearP) continue;
+          const bScale = easeOutBack((gp - b.appearP) / 0.09);
+          b.swayVel += (-b.sway * 28 - b.swayVel * 3.2) * dt;
+          b.sway += b.swayVel * dt;
+          const gentleWind = Math.sin(timeSec * 1.9 + b.phase) * 0.08 + beat * 0.06;
+          const angle = b.sway + gentleWind;
+
+          const anchor = this.toScreen(b.x, b.y - b.r * 1.15);
+          anchor.x += this.getBreezeOffsetX(b.y - b.r * 1.15, timeSec);
+          const rad = b.r * this.unit * bScale;
+          const stringLen = rad * 0.82;
+
+          ctx.save();
+          ctx.translate(anchor.x, anchor.y);
+          ctx.rotate(angle);
+
+          // 小蓝挂钩细线
+          ctx.strokeStyle = "rgba(86, 140, 186, 0.78)";
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, stringLen);
+          ctx.stroke();
+
+          // 球体（饱满厚涂蜡笔印章）
+          const sz = rad * 2.45;
+          ctx.drawImage(this.creamyStamps.babyBlue[0], -sz * 0.5, stringLen - sz * 0.25, sz, sz);
+          ctx.globalAlpha = 0.45;
+          ctx.drawImage(this.creamyStamps.babyBlueDeep[1], -sz * 0.34, stringLen - sz * 0.10, sz * 0.68, sz * 0.68);
+          // 球面手绘小白点高光
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = "#fffdf6";
+          ctx.beginPath();
+          ctx.arc(-rad * 0.28, stringLen + rad * 0.38, Math.max(1.3, rad * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // C2. 白色粉笔丝带上偶尔轻盈滑过的一粒暖白小星光
+        if (gp > 0.64 && this.garlandStrokes.length >= 3) {
+          const runners = [
+            { idx: 0, speed: 0.145, offset: 0.0 },
+            { idx: 1, speed: 0.12,  offset: 0.48 },
+            { idx: 3, speed: 0.18,  offset: 0.72 }
+          ];
+          for (const rn of runners) {
+            const gs = this.garlandStrokes[rn.idx];
+            if (!gs) continue;
+            const cycle = (timeSec * rn.speed + rn.offset) % 1.45;
+            if (cycle > 1.0) continue; // 留出呼吸间隔，避免过于喧宾夺主
+            const u = cycle;
+            const inv = 1 - u;
+            const gx = inv * inv * gs.x0 + 2 * inv * u * gs.cx + u * u * gs.x1;
+            const gy = inv * inv * gs.y0 + 2 * inv * u * gs.cy + u * u * gs.y1;
+            const gpPt = this.toScreen(gx, gy);
+            gpPt.x += this.getBreezeOffsetX(gy, timeSec);
+            const fade = Math.sin(u * Math.PI);
+            const sz = (5.5 + fade * 3.8 + beat * 2.0) * clamp(this.unit / 310, 0.85, 1.15);
+
+            ctx.save();
+            ctx.globalAlpha = fade * 0.86;
+            const halo = ctx.createRadialGradient(gpPt.x, gpPt.y, 0.5, gpPt.x, gpPt.y, sz * 1.9);
+            halo.addColorStop(0, "rgba(255, 246, 186, 0.85)");
+            halo.addColorStop(1, "rgba(255, 246, 186, 0)");
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(gpPt.x, gpPt.y, sz * 1.9, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(255, 253, 240, 0.96)";
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(gpPt.x - sz * 0.85, gpPt.y);
+            ctx.lineTo(gpPt.x + sz * 0.85, gpPt.y);
+            ctx.moveTo(gpPt.x, gpPt.y - sz * 0.85);
+            ctx.lineTo(gpPt.x, gpPt.y + sz * 0.85);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // D. 树两侧欢快绽放的彩色蜡笔烟花弧线（带柔和波浪呼吸 + 窄屏自动微收留白）
+        if (gp > 0.80) {
+          const fwBase = (gp - 0.80) / 0.15;
+          for (let i = 0; i < this.fireworkArcs.length; i++) {
+            const arc = this.fireworkArcs[i];
+            const t = clamp((fwBase - arc.delay * 4.5) / 0.65, 0, 1);
+            if (t <= 0) continue;
+            const eased = easeOutCubic(t);
+            const wave = Math.sin(timeSec * 1.85 + i * 0.68);
+            const pulseShift = (beat * 0.008 + this.starGlowBoost * 0.015 + wave * 0.011) * Math.sign(arc.x1);
+            const tipLift = wave * 0.0055;
+            const liveArc = {
+              ...arc,
+              x1: arc.x1 + pulseShift,
+              y1: arc.y1 + tipLift,
+              cx: arc.cx + pulseShift * 0.45,
+              alpha: 0.82 + 0.14 * (0.5 + 0.5 * wave)
+            };
+            this.drawPastelCurveSegment(ctx, liveArc, 0, eased, this.fwSpread);
+          }
+        }
+
+        // E. 烟花四周彩色蜡笔圆点 & 小黄星（跟随窄屏留白微收）
+        for (const d of this.confettiDots) {
+          if (gp < d.appearP) continue;
+          const sc = easeOutBack((gp - d.appearP) / 0.07) * (1 + 0.05 * Math.sin(timeSec * 2.8 + d.phase));
+          const p = this.toSideScreen(d.x, d.y);
+          const sz = d.r * this.unit * 2.55 * sc;
+          const stamp = this.creamyStamps[d.color][0];
+          ctx.save();
+          ctx.globalAlpha = 0.94;
+          ctx.drawImage(stamp, p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+
+        for (const ms of this.miniStars) {
+          if (gp < ms.appearP) continue;
+          const sc = easeOutBack((gp - ms.appearP) / 0.08);
+          const p = this.toSideScreen(ms.x, ms.y);
+          const r = ms.r * this.unit * sc * (1 + 0.06 * Math.sin(timeSec * 3.1));
+          this.drawHandStar(ctx, p.x, p.y, r, r * 0.45, ms.rot + Math.sin(timeSec * 1.8) * 0.08, "miniYellow");
+        }
+
+        // F. 地面 4 朵浅蓝灰手绘放射雪花（轻盈铅笔质感）
+        for (const sf of this.groundSnowflakes) {
+          if (gp < sf.appearP) continue;
+          const prog = clamp((gp - sf.appearP) / 0.09, 0, 1);
+          const p = this.toSideScreen(sf.x, sf.y);
+          this.drawSketchSnowflake(ctx, p.x, p.y, sf.r * this.unit, sf.rayList, prog, 0.58);
+        }
+
+        // G. 左下角标志性俏皮小黄蜡笔圆润波浪涂鸦
+        if (gp >= this.yellowSquiggle.appearP) {
+          const sqP = clamp((gp - this.yellowSquiggle.appearP) / 0.08, 0, 1);
+          const pts = this.yellowSquiggle.pts;
+          const maxSeg = sqP * (pts.length - 1);
+          ctx.save();
+          ctx.strokeStyle = "rgba(247, 219, 98, 0.92)";
+          ctx.lineWidth = Math.max(2.8, this.unit * 0.0115);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const p = this.toScreen(pts[i][0], pts[i][1]);
+            if (i === 0) {
+              ctx.moveTo(p.x, p.y);
+            } else if (i <= Math.floor(maxSeg)) {
+              const prev = this.toScreen(pts[i - 1][0], pts[i - 1][1]);
+              const mx = (prev.x + p.x) * 0.5;
+              const my = (prev.y + p.y) * 0.5;
+              ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+              if (i === pts.length - 1) ctx.lineTo(p.x, p.y);
+            } else {
+              const frac = maxSeg - Math.floor(maxSeg);
+              if (frac > 0) {
+                const prev = this.toScreen(pts[i - 1][0], pts[i - 1][1]);
+                ctx.lineTo(prev.x + (p.x - prev.x) * frac, prev.y + (p.y - prev.y) * frac);
+              }
+              break;
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // H. 树顶主角：标志性蓝黄手绘五角星！
+        if (gp > 0.76) {
+          if (!this.starFanfarePlayed) {
+            this.starFanfarePlayed = true;
+            this.audio.playStarFanfare();
+            const sp = this.toScreen(0, -0.058);
+            this.spawnPastelConfetti(sp.x, sp.y, 28);
+          }
+
+          this.starBounce = Math.max(0, this.starBounce - dt * 2.8);
+          this.starGlowBoost = Math.max(0, this.starGlowBoost - dt * 1.4);
+
+          const rawStar = clamp((gp - 0.76) / 0.11, 0, 1);
+          const pop = easeOutBack(rawStar);
+          const clickPop = 1 + Math.sin(this.starBounce * Math.PI) * 0.24;
+          const breathe = 1 + 0.03 * Math.sin(timeSec * 2.6) + beat * 0.07;
+
+          const starPos = this.toScreen(0, -0.058);
+          starPos.x += this.getBreezeOffsetX(-0.058, timeSec);
+          const outerR = this.unit * 0.106 * pop * clickPop * breathe;
+          const tilt = Math.sin(timeSec * 1.4) * 0.045 + Math.sin(this.starBounce * Math.PI * 2) * 0.16;
+
+          this.topStarHit = { x: starPos.x, y: starPos.y, r: Math.max(38, outerR * 1.25) };
+          this.drawHandStar(ctx, starPos.x, starPos.y, outerR, outerR * 0.48, tilt, "blueTop");
+        }
+      }
+
+      renderAmbientSnow(ctx, dt, timeSec) {
+        this.flurryBoost = Math.max(0, this.flurryBoost - dt * 0.45);
+        const speedMul = 1 + this.flurryBoost * 2.2;
+
+        for (const s of this.ambientSnow) {
+          s.y += s.vy * speedMul * dt;
+          s.x += (s.vx + Math.sin(timeSec * 0.9 + s.phase) * 14) * dt;
+          s.rot += s.rotSpeed * dt;
+
+          if (s.y > this.height + 24) {
+            s.y = -18;
+            s.x = Math.random() * this.width;
+          }
+          if (s.x < -24) s.x = this.width + 20;
+          if (s.x > this.width + 24) s.x = -20;
+
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.rot);
+          if (s.isStarburst) {
+            ctx.strokeStyle = `rgba(148, 165, 180, ${s.alpha})`;
+            ctx.lineWidth = 1.05;
+            ctx.lineCap = "round";
+            for (let i = 0; i < 6; i++) {
+              const a = (i * Math.PI) / 3;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * s.r * 0.25, Math.sin(a) * s.r * 0.25);
+              ctx.lineTo(Math.cos(a) * s.r, Math.sin(a) * s.r);
+              ctx.stroke();
+            }
+          } else if (s.isSoftBokeh) {
+            const rgb = PALETTE[s.color] || PALETTE.snowGrayBlue;
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s.r);
+            g.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${s.alpha})`);
+            g.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const stamp = this.stamps[s.color][0];
+            ctx.globalAlpha = s.alpha * 0.85;
+            ctx.drawImage(stamp, -s.r, -s.r, s.r * 2, s.r * 2);
+          }
+          ctx.restore();
+        }
+      }
+
+      renderEffects(ctx, dt) {
+        // 1. 蜡笔指尖滑过留下的淡彩粉尘轨迹
+        for (let i = this.crayonTrail.length - 1; i >= 0; i--) {
+          const tr = this.crayonTrail[i];
+          tr.life += dt;
+          if (tr.life >= tr.maxLife) {
+            this.crayonTrail.splice(i, 1);
+            continue;
+          }
+          const t = 1 - tr.life / tr.maxLife;
+          const stamp = this.stamps[tr.color][0];
+          const sz = tr.size * (0.6 + 0.4 * t);
+          ctx.save();
+          ctx.globalAlpha = t * 0.58;
+          ctx.drawImage(stamp, tr.x - sz * 0.5, tr.y - sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+
+        // 2. 点击空白画纸绽放的手绘烟花与雪花涂鸦
+        for (let i = this.tapDoodles.length - 1; i >= 0; i--) {
+          const d = this.tapDoodles[i];
+          d.life += dt;
+          if (d.life >= d.maxLife) {
+            this.tapDoodles.splice(i, 1);
+            continue;
+          }
+          const growP = easeOutCubic(clamp(d.life / 0.42, 0, 1));
+          const fadeOut = d.life > d.maxLife - 1.1 ? (d.maxLife - d.life) / 1.1 : 1;
+
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.lineCap = "round";
+          for (const ray of d.rays) {
+            const curLen = ray.len * growP;
+            const x1 = Math.cos(ray.angle) * curLen;
+            const y1 = Math.sin(ray.angle) * curLen;
+            const cx = Math.cos(ray.angle + ray.bend) * curLen * 0.55;
+            const cy = Math.sin(ray.angle + ray.bend) * curLen * 0.55;
+            const rgb = PALETTE[ray.color] || PALETTE.fwCoral;
+
+            ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(0.82 * fadeOut).toFixed(3)})`;
+            ctx.lineWidth = d.kind === "firework" ? 3.2 : 1.35;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ray.angle) * 5, Math.sin(ray.angle) * 5);
+            ctx.quadraticCurveTo(cx, cy, x1, y1);
+            ctx.stroke();
+
+            if (d.kind === "firework" && growP > 0.7) {
+              ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(0.85 * fadeOut).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(x1 * 1.16, y1 * 1.16, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 3. 爆裂飞散的油画棒纸屑与小星星
+        for (let i = this.burstParticles.length - 1; i >= 0; i--) {
+          const p = this.burstParticles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            this.burstParticles.splice(i, 1);
+            continue;
+          }
+          p.vy += 170 * dt;
+          p.vx *= 0.985;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += 2.6 * dt;
+
+          const alpha = clamp(1 - p.life / p.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.92;
+          if (p.isStar) {
+            this.drawHandStar(ctx, p.x, p.y, p.size * 0.72, p.size * 0.32, p.rot, "miniYellow");
+          } else {
+            const stamp = this.stamps[p.color][0];
+            ctx.drawImage(stamp, p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+          }
+          ctx.restore();
+        }
+      }
+
+      // 根据圣诞树生长阶段同步轻柔画纸「沙沙」涂色声（纯声音质感，画面保持干净纯净）
+      updatePaperScratchAudio(gp, timeSec) {
+        if (this.mode !== "growing") {
+          if (performance.now() > (this.audio.manualScratchUntil || 0)) {
+            this.audio.setCrayonScratch(0, 0);
+          }
+          return;
+        }
+        let intensity = 0;
+        let speedNorm = 0.45;
+        if (gp < 0.11) {
+          // 树干短促笔触
+          intensity = 0.46;
+          speedNorm = 0.36;
+        } else if (gp < 0.56) {
+          // 松枝层层扫涂
+          intensity = 0.56;
+          speedNorm = 0.48 + 0.22 * Math.abs(Math.sin(timeSec * 8.5));
+        } else if (gp < 0.66) {
+          // 白色粉笔丝带轻滑
+          intensity = 0.44;
+          speedNorm = 0.58;
+        } else if (gp < 0.86) {
+          // 装饰彩球与树顶蓝星点亮
+          intensity = 0.24;
+          speedNorm = 0.45;
+        } else if (gp < 0.94) {
+          // 烟花与雪花收尾轻扫
+          intensity = 0.30;
+          speedNorm = 0.64;
+        }
+        const rhythm = 0.72 + 0.28 * Math.sin(timeSec * 21);
+        this.audio.setCrayonScratch(intensity * rhythm, speedNorm);
+      }
+
+      // 引导圣诞树生长的手绘小黄星（从树根一路旋舞攀升至树顶，最终绽放成蓝黄大星！）
+      renderLeadingStar(ctx, gp, timeSec) {
+        if (this.mode !== "growing" || gp > 0.775) return;
+
+        let nx = 0;
+        let ny = 0.90;
+
+        if (gp < 0.09) {
+          // 沿树干轻快跃上树底
+          const u = clamp(gp / 0.09, 0, 1);
+          ny = 0.90 - u * 0.12;
+          nx = Math.sin(u * Math.PI * 2.0) * 0.055;
+        } else if (gp < 0.60) {
+          // 跟着松枝层层向上左右旋舞，带着整棵树一路生长
+          const u = clamp((gp - 0.09) / 0.51, 0, 1);
+          ny = 0.78 - u * 0.74;
+          nx = Math.sin(u * Math.PI * 7.0) * (0.06 + ny * 0.52);
+        } else {
+          // 轻绕树冠盘旋升向树尖，与树顶蓝黄大星无缝衔接绽放
+          const v = clamp((gp - 0.60) / 0.165, 0, 1);
+          const amp = Math.sin(v * Math.PI) * 0.14;
+          nx = Math.sin(v * Math.PI * 2.0) * amp;
+          ny = 0.04 + (-0.058 - 0.04) * easeOutCubic(v);
+        }
+
+        const p = this.toScreen(nx, ny);
+        const fadeEnd = gp > 0.74 ? clamp(1 - (gp - 0.74) / 0.035, 0, 1) : 1;
+
+        // 柔和星尘小尾迹
+        if (fadeEnd > 0.25 && Math.random() < 0.68) {
+          const trailCols = ["fwYellow", "lemonGlow", "pineSage", "chalkWhite"];
+          this.crayonTrail.push({
+            x: p.x + (Math.random() - 0.5) * 7,
+            y: p.y + (Math.random() - 0.5) * 7,
+            size: 6 + Math.random() * 5,
+            color: trailCols[Math.floor(Math.random() * trailCols.length)],
+            life: 0,
+            maxLife: 0.44
+          });
+        }
+
+        ctx.save();
+        ctx.globalAlpha = fadeEnd;
+        // 星星周围极柔和的蜂蜜暖晕，确保在深绿松叶上也清晰灵动
+        const r = (12.5 + Math.sin(timeSec * 14) * 2.4) * clamp(this.unit / 310, 0.82, 1.15);
+        const halo = ctx.createRadialGradient(p.x, p.y, r * 0.15, p.x, p.y, r * 2.1);
+        halo.addColorStop(0, "rgba(255, 236, 138, 0.58)");
+        halo.addColorStop(1, "rgba(255, 236, 138, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        this.drawHandStar(ctx, p.x, p.y, r, r * 0.44, timeSec * 4.2, "miniYellow");
+        ctx.restore();
+      }
+
+      // 启动一趟从明信片左侧滑入、右侧滑出的淡彩手绘圣诞老人雪橇之旅
+      spawnSleighPass(now) {
+        const pad = this.width < 520 ? 14 : 26;
+        const starTopY = this.treeOriginY - 0.17 * this.unit;
+        // 优先置于蓝星上方留白中线，留出顶框与帽尖的呼吸边距，绝不挡住蓝星
+        const safeBaseY = Math.max(pad + 34, Math.min(starTopY - 24, (pad + starTopY) * 0.56));
+        const sc = this.width < 430 ? 0.68 : this.width < 680 ? 0.78 : 0.92;
+        this.sleigh = {
+          startAt: now,
+          durMs: this.width < 520 ? 14500 : 18800,
+          baseY: safeBaseY,
+          scale: sc,
+          x: -120,
+          y: safeBaseY,
+          bounce: 0
+        };
+      }
+
+      // 绘制一笔温柔可爱的淡彩手绘圣诞老人 + 双麋鹿小雪橇（原点位于雪橇中心）
+      renderSantaSleigh(ctx, now, dt, timeSec) {
+        // 先绘制渐渐消散的星点尾迹（始终在明信片画框内裁剪）
+        const pad = this.width < 520 ? 14 : 26;
+        const rad = this.width < 520 ? 14 : 18;
+        const fw = this.width - pad * 2;
+        const fh = this.height - pad * 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pad + rad, pad);
+        ctx.lineTo(pad + fw - rad, pad);
+        ctx.quadraticCurveTo(pad + fw, pad, pad + fw, pad + rad);
+        ctx.lineTo(pad + fw, pad + fh - rad);
+        ctx.quadraticCurveTo(pad + fw, pad + fh, pad + fw - rad, pad + fh);
+        ctx.lineTo(pad + rad, pad + fh);
+        ctx.quadraticCurveTo(pad, pad + fh, pad, pad + fh - rad);
+        ctx.lineTo(pad, pad + rad);
+        ctx.quadraticCurveTo(pad, pad, pad + rad, pad);
+        ctx.closePath();
+        ctx.clip();
+
+        // A. 更新与绘制淡奶油星点尾迹
+        for (let i = this.sleighTrail.length - 1; i >= 0; i--) {
+          const pt = this.sleighTrail[i];
+          pt.life += dt;
+          if (pt.life >= pt.maxLife) {
+            this.sleighTrail.splice(i, 1);
+            continue;
+          }
+          const a = (1 - pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = a * 0.56;
+          if (pt.isStar) {
+            this.drawHandStar(ctx, pt.x, pt.y, pt.r * (0.7 + 0.3 * a), pt.r * 0.36, pt.rot, "miniYellow");
+          } else {
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.r * (0.65 + 0.35 * a), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // B. 触发新一趟飞行
+        if (this.mode === "bloomed" && !this.sleigh && now >= this.nextSleighAt) {
+          this.spawnSleighPass(now);
+        }
+
+        if (!this.sleigh) {
+          ctx.restore();
+          return;
+        }
+
+        const sl = this.sleigh;
+        const p = clamp((now - sl.startAt) / sl.durMs, 0, 1);
+        if (p >= 1) {
+          this.sleigh = null;
+          this.nextSleighAt = now + 18500 + Math.random() * 6000;
+          ctx.restore();
+          return;
+        }
+
+        sl.bounce = Math.max(0, sl.bounce - dt * 2.6);
+        const startX = pad - 92 * sl.scale;
+        const endX = this.width - pad + 92 * sl.scale;
+        sl.x = startX + (endX - startX) * p;
+        const arcY = Math.sin(p * Math.PI) * -9;
+        const bobY = Math.sin(timeSec * 3.0) * 3.2 - Math.sin(sl.bounce * Math.PI) * 10;
+        sl.y = sl.baseY + arcY + bobY;
+        const tilt = Math.cos(p * Math.PI) * -0.045 + Math.sin(timeSec * 3.0 + 0.8) * 0.028;
+
+        // 进出画框处柔和淡入淡出
+        const edgeFade = Math.min(clamp(p / 0.10, 0, 1), clamp((1 - p) / 0.10, 0, 1));
+
+        // 沿着雪橇尾部洒落轻柔星点
+        if (edgeFade > 0.25 && now - this.lastSleighTrailAt > 130) {
+          this.lastSleighTrailAt = now;
+          const tailX = sl.x - 56 * sl.scale;
+          const tailY = sl.y + 4 * sl.scale + (Math.random() - 0.5) * 9;
+          const isStar = Math.random() < 0.34;
+          this.sleighTrail.push({
+            x: tailX,
+            y: tailY,
+            r: isStar ? (4.5 + Math.random() * 3.0) : (1.9 + Math.random() * 1.9),
+            color: Math.random() < 0.55 ? "#f5db76" : "#a8c7e0",
+            isStar,
+            rot: Math.random() * Math.PI,
+            life: 0,
+            maxLife: 1.4 + Math.random() * 0.7
+          });
+        }
+
+        // 画一只简笔淡彩手绘小麋鹿（面向右）
+        const drawReindeer = (ox, oy, phase, isLead) => {
+          const stride = Math.sin(timeSec * 6.8 + phase);
+          ctx.save();
+          ctx.translate(ox, oy + Math.sin(timeSec * 6.8 + phase + 0.6) * 1.8);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          // 轻摆小腿（前后对角迈步）
+          ctx.strokeStyle = "#987559";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          // 后腿
+          ctx.moveTo(-7, 2);
+          ctx.lineTo(-10 - stride * 5.5, 11 - Math.max(0, stride) * 2.5);
+          ctx.moveTo(-4, 2);
+          ctx.lineTo(-4 + stride * 4.5, 11);
+          // 前腿
+          ctx.moveTo(6, 2);
+          ctx.lineTo(10 + stride * 5.8, 10 - Math.max(0, -stride) * 2.5);
+          ctx.moveTo(4, 2);
+          ctx.lineTo(6 - stride * 4.2, 11);
+          ctx.stroke();
+
+          // 蓬松圆润小尾巴
+          ctx.fillStyle = "#fffdf4";
+          ctx.beginPath();
+          ctx.arc(-11.5, -1.5, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 温暖驼棕身躯
+          ctx.fillStyle = "#b89070";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 10.5, 5.2, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 上扬的脖子与圆小脑袋
+          ctx.beginPath();
+          ctx.moveTo(5.5, -1);
+          ctx.quadraticCurveTo(9.5, -6, 11.5, -10.5);
+          ctx.lineTo(16, -9);
+          ctx.quadraticCurveTo(13, -3, 9, 1.5);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.ellipse(13.8, -10.2, 5.2, 3.6, 0.14, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 小耳朵
+          ctx.beginPath();
+          ctx.ellipse(10.0, -13.0, 2.6, 1.3, -0.65, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 可爱分叉鹿角
+          ctx.strokeStyle = "#826148";
+          ctx.lineWidth = 1.45;
+          ctx.beginPath();
+          ctx.moveTo(11.6, -13);
+          ctx.quadraticCurveTo(10.0, -19.5, 6.8, -22.2);
+          ctx.moveTo(9.6, -17.2);
+          ctx.lineTo(13.0, -20.0);
+          ctx.moveTo(13.0, -12.8);
+          ctx.quadraticCurveTo(13.6, -18.5, 16.2, -21.2);
+          ctx.stroke();
+
+          // 领头鹿可爱淡红小鼻子（鲁道夫彩蛋）& 豆豆眼
+          ctx.fillStyle = isLead ? "#df6a5c" : "#6c4e38";
+          ctx.beginPath();
+          ctx.arc(18.6, -9.8, isLead ? 2.1 : 1.35, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#523a29";
+          ctx.beginPath();
+          ctx.arc(14.8, -10.8, 0.95, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 脖间小金铃铛点缀
+          ctx.fillStyle = "#f4d66c";
+          ctx.beginPath();
+          ctx.arc(10.2, -4.6, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        };
+
+        ctx.save();
+        ctx.globalAlpha = edgeFade * 0.64;
+        ctx.translate(sl.x, sl.y);
+        ctx.scale(sl.scale, sl.scale);
+        ctx.rotate(tilt);
+
+        // 1. 淡淡拖在雪橇后的虚线小轨迹
+        ctx.strokeStyle = "rgba(235, 206, 114, 0.48)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(-64, 9);
+        ctx.quadraticCurveTo(-84, 12, -104, 7);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 2. 柔细缰绳连接两只小麋鹿与圣诞老人
+        ctx.strokeStyle = "rgba(138, 112, 88, 0.46)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-22, -4);
+        ctx.quadraticCurveTo(-1, 3, 21, -4);
+        ctx.quadraticCurveTo(37, 0, 52, -3);
+        ctx.stroke();
+
+        // 3. 前方两只错落奔跑的淡彩小麋鹿
+        drawReindeer(48, -2, 0.0, true);
+        drawReindeer(16, 2.5, 1.9, false);
+
+        // 4. 圆润小雪橇（弯弯木滑板 + 柔和淡红车斗 + 奶油金镶边）
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#8a684d";
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(-54, 11);
+        ctx.lineTo(-14, 11);
+        ctx.quadraticCurveTo(-5, 11, -3, 4);
+        ctx.moveTo(-45, 11);
+        ctx.lineTo(-45, 5);
+        ctx.moveTo(-24, 11);
+        ctx.lineTo(-24, 5);
+        ctx.stroke();
+
+        // 礼物布袋与小方盒
+        ctx.fillStyle = "#e8d2ac";
+        ctx.beginPath();
+        ctx.ellipse(-46, -5, 7.5, 8.2, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#76b07c";
+        ctx.fillRect(-44, -10.5, 6.2, 6.2);
+        ctx.fillStyle = "#78add4";
+        ctx.fillRect(-51.5, -12, 5.5, 5.5);
+
+        // 雪橇斗主体（柔淡暖红）
+        ctx.fillStyle = "#d96a5c";
+        ctx.beginPath();
+        ctx.moveTo(-52, -3);
+        ctx.quadraticCurveTo(-54, 7, -45, 7);
+        ctx.lineTo(-16, 7);
+        ctx.quadraticCurveTo(-11, 7, -11, -2);
+        ctx.quadraticCurveTo(-19, 1, -27, -2);
+        ctx.lineTo(-34, 1);
+        ctx.quadraticCurveTo(-43, -4, -52, -3);
+        ctx.closePath();
+        ctx.fill();
+
+        // 柔和奶白金边
+        ctx.strokeStyle = "#fff5d2";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-50, -2.5);
+        ctx.quadraticCurveTo(-42, -3.5, -34, 1);
+        ctx.lineTo(-12, -1);
+        ctx.stroke();
+
+        // 5. 圣诞老人（飘动小红围巾 + 圆肚皮 + 绵软白胡子 + 翘翘小红帽）
+        const scarfWave = Math.sin(timeSec * 6.2) * 3.0;
+        // 往后飘动的小围巾
+        ctx.strokeStyle = "#e06d5e";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-31, -8.5);
+        ctx.quadraticCurveTo(-38, -11 + scarfWave * 0.5, -45, -7.5 + scarfWave);
+        ctx.stroke();
+
+        // 身体
+        ctx.fillStyle = "#d85f50";
+        ctx.beginPath();
+        ctx.ellipse(-28, -3, 7.2, 6.8, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 抬手挥缰绳的小圆手
+        ctx.strokeStyle = "#d85f50";
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(-24, -6);
+        ctx.lineTo(-18, -5);
+        ctx.stroke();
+        ctx.fillStyle = "#fffdf6";
+        ctx.beginPath();
+        ctx.arc(-17.5, -5, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 圆脸 & 淡淡腮红
+        ctx.fillStyle = "#f9dec4";
+        ctx.beginPath();
+        ctx.arc(-27.5, -12.5, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(228, 126, 116, 0.55)";
+        ctx.beginPath();
+        ctx.arc(-25.2, -11.8, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 软绵白胡子
+        ctx.fillStyle = "#fffdf6";
+        ctx.beginPath();
+        ctx.ellipse(-25.4, -9.8, 4.6, 3.0, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 经典小红弯帽 + 白帽檐 + 毛球
+        ctx.fillStyle = "#d85f50";
+        ctx.beginPath();
+        ctx.moveTo(-32.2, -14.2);
+        ctx.quadraticCurveTo(-29.5, -24.5, -39.5, -20.5 + scarfWave * 0.4);
+        ctx.quadraticCurveTo(-34.2, -16.8, -23.0, -14.6);
+        ctx.closePath();
+        ctx.fill();
+
+        // 白毛檐
+        ctx.fillStyle = "#fffdf6";
+        ctx.beginPath();
+        ctx.ellipse(-27.6, -15.0, 5.4, 2.0, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-40.2, -20.2 + scarfWave * 0.4, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      loop(now) {
+        const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+        this.lastFrameTime = now;
+        const timeSec = now / 1000;
+        const ctx = this.ctx;
+
+        this.musicPulse = this.audio.getBeatEnergy(dt, timeSec);
+
+        // 1. 温暖手绘水彩纸基底
+        const bgGrad = ctx.createRadialGradient(
+          this.width * 0.5, this.height * 0.42, 20,
+          this.width * 0.5, this.height * 0.46, Math.max(this.width, this.height) * 0.78
+        );
+        bgGrad.addColorStop(0, "#fffefa");
+        bgGrad.addColorStop(0.65, "#fdfaf3");
+        bgGrad.addColorStop(1, "#f6f0e3");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        if (this.paperPattern) {
+          ctx.fillStyle = this.paperPattern;
+          ctx.fillRect(0, 0, this.width, this.height);
+        }
+
+        // 1.5 明信片细虚线画框与四角淡雅松枝涂鸦
+        ctx.drawImage(this.backdropCanvas, 0, 0, this.width, this.height);
+
+        // 1.6 树背后的柔和冬日水彩晕染 + 树底浅蓝灰手绘雪坡
+        const targetWash = (this.mode === "bloomed") ? 1.0 : (this.mode === "growing") ? Math.min(1.0, this.growthProgress * 1.45) : (this.mode === "seed_drop") ? 0.35 : 0.22;
+        this.washReveal += (targetWash - this.washReveal) * Math.min(1, dt * 3.2);
+        this.renderTreeAtmosphere(ctx, this.washReveal);
+
+        // 2. 飘落的轻柔铅笔雪花与浅彩雪点
+        this.renderAmbientSnow(ctx, dt, timeSec);
+
+        // 2.5 树顶上方偶尔悠然飞过的淡彩手绘圣诞老人与小麋鹿
+        this.renderSantaSleigh(ctx, now, dt, timeSec);
+
+        // 3. 状态机更新
+        if (this.mode === "seed_drop") {
+          const totalMs = 820;
+          const elapsed = now - this.stateStartTime;
+          const t = clamp(elapsed / totalMs, 0, 1);
+
+          // 前 22% 在原位完成「小黄星诞生回弹」，随后沿着优雅弧线飞落至树根
+          const flightT = clamp((t - 0.18) / 0.82, 0, 1);
+          const eased = easeOutCubic(flightT);
+          const arcLift = Math.sin(flightT * Math.PI) * -48;
+          this.seed.x = this.seed.sx + (this.seed.tx - this.seed.sx) * eased;
+          this.seed.y = this.seed.sy + (this.seed.ty - this.seed.sy) * eased + arcLift;
+
+          // 柔暖星晕 + 从卡片聚拢点弹跳诞生的星芒尺寸曲线
+          const birthScale = t < 0.22 ? easeOutBack(t / 0.22) : 1.0;
+          const starR = (13.5 + Math.sin(timeSec * 14) * 1.6) * birthScale;
+          const haloR = starR * 2.5;
+          const halo = ctx.createRadialGradient(this.seed.x, this.seed.y, starR * 0.15, this.seed.x, this.seed.y, haloR);
+          halo.addColorStop(0, "rgba(255, 240, 148, 0.72)");
+          halo.addColorStop(0.55, "rgba(250, 224, 108, 0.22)");
+          halo.addColorStop(1, "rgba(250, 224, 108, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(this.seed.x, this.seed.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 飞行途中洒落彩色蜡笔星尘尾迹
+          if (flightT > 0.02 && Math.random() < 0.76) {
+            const cols = ["fwYellow", "fwGreen", "fwSkyBlue", "fwCoral"];
+            this.crayonTrail.push({
+              x: this.seed.x + (Math.random() - 0.5) * 9,
+              y: this.seed.y + (Math.random() - 0.5) * 9,
+              size: 7.5 + Math.random() * 6,
+              color: cols[Math.floor(Math.random() * cols.length)],
+              life: 0,
+              maxLife: 0.48
+            });
+          }
+          this.drawHandStar(ctx, this.seed.x, this.seed.y, starR, starR * 0.44, timeSec * 4.8, "miniYellow");
+
+          if (t >= 1) {
+            this.spawnPastelConfetti(this.seed.tx, this.seed.ty, 22);
+            this.audio.playPopNote(0.35);
+            this.mode = "growing";
+            this.stateStartTime = now;
+          }
+        } else if (this.mode === "growing") {
+          const totalGrowMs = 4500;
+          const rawP = clamp((now - this.stateStartTime) / totalGrowMs, 0, 1);
+          // 轻微缓动让起笔轻快、收尾优雅
+          this.growthProgress = rawP < 0.85
+            ? rawP * 1.02
+            : 0.867 + (rawP - 0.85) / 0.15 * 0.133;
+          this.growthProgress = clamp(this.growthProgress, 0, 1);
+
+          this.advanceStaticLayer(this.growthProgress);
+
+          // 当烟花绽放到一半时，手写体 "Merry Christmas !" 同步起笔写下
+          if (this.growthProgress >= 0.87 && !this.titleTriggered) {
+            this.titleTriggered = true;
+            if (window.__playHandTitle) window.__playHandTitle();
+          }
+
+          if (rawP >= 1) {
+            this.growthProgress = 1;
+            this.advanceStaticLayer(1);
+            this.mode = "bloomed";
+            this.nextSleighAt = now + 2600; // 树长成 2.6s 后圣诞老人骑麋鹿温柔飞过
+            this.audio.setCrayonScratch(0, 0);
+            if (typeof this.onTreeComplete === "function") {
+              this.onTreeComplete();
+            }
+          }
+        }
+
+        // 同步轻柔画纸「沙沙」涂色声
+        this.updatePaperScratchAudio(this.growthProgress, timeSec);
+
+        // 更新树冠微风轻摆（绕树根轻摇约 1~2px，树干始终稳稳扎根画纸）
+        const breezeAmp = this.mode === "bloomed" ? 1.0 : this.mode === "growing" ? 0.35 : 0;
+        this.breezeShear = breezeAmp * (Math.sin(timeSec * 1.15) * 0.0046 + Math.sin(timeSec * 0.48 + 1.3) * 0.0020);
+
+        // 4. 绘制固定树干层 + 随微风轻摇的油画棒树冠层 + 动态彩球、丝带星光、蓝星、烟花与雪花
+        if (this.mode === "growing" || this.mode === "bloomed") {
+          ctx.drawImage(this.trunkPaintCanvas, 0, 0, this.width, this.height);
+
+          const pivotY = this.treeOriginY + 0.80 * this.unit;
+          ctx.save();
+          ctx.translate(this.treeOriginX, pivotY);
+          ctx.transform(1, 0, this.breezeShear, 1, 0, 0);
+          ctx.translate(-this.treeOriginX, -pivotY);
+          ctx.drawImage(this.paintCanvas, 0, 0, this.width, this.height);
+          ctx.restore();
+
+          this.renderDynamicTreeDetails(ctx, timeSec, dt);
+        }
+
+        // 5. 顶层交互纸屑、手绘点击烟花与蜡笔拖尾
+        this.renderEffects(ctx, dt);
+
+        // 6. 带着圣诞树一路生长的手绘小黄星（置于最顶层不遮挡）
+        this.renderLeadingStar(ctx, this.growthProgress, timeSec);
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      handleTap(x, y) {
+        if (this.mode !== "bloomed") return;
+
+        // 0. 轻点飞过的圣诞老人小雪橇 -> 响起雪橇铃铛 + 洒下小黄星彩屑！
+        if (this.sleigh) {
+          const sl = this.sleigh;
+          if (Math.abs(x - sl.x) <= 78 * sl.scale && Math.abs(y - sl.y) <= 34 * sl.scale) {
+            sl.bounce = 1.0;
+            this.audio.playSleighBell();
+            this.spawnPastelConfetti(sl.x, sl.y, 18);
+            if (this.onToast) this.onToast("🔔 叮叮当！圣诞老人路过送好运啦");
+            return;
+          }
+        }
+
+        // 1. 轻点树顶标志性蓝星 -> 触发大波彩绘烟花与星光弹跳
+        if (this.topStarHit) {
+          const distStar = Math.hypot(x - this.topStarHit.x, y - this.topStarHit.y);
+          if (distStar <= this.topStarHit.r) {
+            this.starBounce = 1.0;
+            this.starGlowBoost = 1.0;
+            this.audio.playStarFanfare();
+            this.spawnPastelConfetti(this.topStarHit.x, this.topStarHit.y, 34);
+            // 在树两侧同时绽放两朵彩绘小烟花
+            const leftP = this.toSideScreen(-0.46, 0.24);
+            const rightP = this.toSideScreen(0.46, 0.22);
+            this.spawnTapDoodle(leftP.x, leftP.y);
+            this.spawnTapDoodle(rightP.x, rightP.y);
+            // 让树上所有小球轻轻跟着欢呼抖动
+            for (const o of this.ornaments) o.wiggleVel += (Math.random() - 0.5) * 14;
+            for (const b of this.blueBaubles) b.swayVel += (Math.random() - 0.5) * 6;
+            this.heartOrnament.wiggleVel += 12;
+            if (this.onToast) this.onToast("✨ 圣诞星点亮 · 好运和烟花都送给你");
+            return;
+          }
+        }
+
+        // 2. 轻点树身枝叶或装饰球 -> 拨动附近彩球、小黄爱心与蓝色吊球 + 奏响温暖音符
+        let hitTreeOrnament = false;
+        const nx = (x - this.treeOriginX) / this.unit;
+        const ny = (y - this.treeOriginY) / this.unit;
+
+        // 判断是否点在树冠范围内
+        const inTreeCone = ny >= -0.02 && ny <= 0.90 && Math.abs(nx) <= (0.09 + Math.max(0, ny) * 0.62);
+        if (inTreeCone) {
+          hitTreeOrnament = true;
+          for (const o of this.ornaments) {
+            const d = Math.hypot(o.x - nx, o.y - ny);
+            if (d < 0.22) {
+              const force = (1 - d / 0.22) * 18;
+              o.wiggleVel += (o.x >= nx ? 1 : -1) * force;
+            }
+          }
+          if (Math.hypot(this.heartOrnament.x - nx, this.heartOrnament.y - ny) < 0.16) {
+            this.heartOrnament.wiggleVel += 18;
+            if (this.onToast) this.onToast("💛 找到藏在树里的小爱心啦！");
+          }
+          for (const b of this.blueBaubles) {
+            const d = Math.hypot(b.x - nx, b.y - ny);
+            if (d < 0.24) {
+              b.swayVel += (b.x >= nx ? 1 : -1) * 7.5;
+            }
+          }
+          this.audio.playPopNote(clamp(1 - ny / 0.85, 0, 1));
+          this.spawnPastelConfetti(x, y, 12);
+          return;
+        }
+
+        // 3. 轻点周围留白画纸 -> 自由画出一朵彩色蜡笔烟花或雪花！
+        if (!hitTreeOrnament) {
+          this.spawnTapDoodle(x, y);
+          this.audio.playPopNote(0.25 + Math.random() * 0.65);
+        }
+      }
+
+      handleMoveTrail(x, y) {
+        if (this.mode !== "bloomed") return;
+        const dist = Math.hypot(x - this.lastTrailX, y - this.lastTrailY);
+        if (dist < 10) return;
+        this.lastTrailX = x;
+        this.lastTrailY = y;
+
+        const cols = ["fwYellow", "fwSkyBlue", "fwCoral", "fwPurple", "fwGreen", "fwOrange"];
+        this.crayonTrail.push({
+          x,
+          y,
+          size: 8 + Math.random() * 7,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          life: 0,
+          maxLife: 0.68
+        });
+
+        // 手指在画纸上滑过时也带起一丝轻柔的蜡笔「沙沙」声
+        this.audio.pulseManualScratch(clamp(dist / 36, 0.25, 0.95));
+
+        // 划过树枝时也会轻轻拨动小彩球并响起零星风铃
+        const nx = (x - this.treeOriginX) / this.unit;
+        const ny = (y - this.treeOriginY) / this.unit;
+        if (ny >= 0 && ny <= 0.88 && Math.abs(nx) <= 0.08 + ny * 0.6) {
+          for (const o of this.ornaments) {
+            const d = Math.hypot(o.x - nx, o.y - ny);
+            if (d < 0.13) o.wiggleVel += (Math.random() - 0.5) * 14;
+          }
+          for (const b of this.blueBaubles) {
+            const d = Math.hypot(b.x - nx, b.y - ny);
+            if (d < 0.16) b.swayVel += (Math.random() - 0.5) * 5;
+          }
+          const now = performance.now();
+          if (now - this.lastChimeAt > 170) {
+            this.lastChimeAt = now;
+            this.audio.playPopNote(clamp(1 - ny / 0.85, 0, 1));
+          }
+        }
+      }
+
+      triggerSnowFlurry() {
+        this.flurryBoost = 1.0;
+        for (let i = 0; i < 14; i++) {
+          this.spawnPastelConfetti(Math.random() * this.width, Math.random() * this.height * 0.4, 3);
+        }
+        this.audio.playStarFanfare();
+        if (this.onToast) this.onToast("❄️ 摇出了一场温柔的手绘小雪");
+      }
+
+      bindEvents() {
+        window.addEventListener("resize", () => this.resize());
+
+        let downX = 0;
+        let downY = 0;
+        let downAt = 0;
+
+        this.canvas.addEventListener("pointerdown", (e) => {
+          this.isPointerDown = true;
+          downX = e.clientX;
+          downY = e.clientY;
+          downAt = performance.now();
+          this.lastTrailX = e.clientX;
+          this.lastTrailY = e.clientY;
+        });
+
+        this.canvas.addEventListener("pointermove", (e) => {
+          if (!this.isPointerDown) return;
+          this.handleMoveTrail(e.clientX, e.clientY);
+        });
+
+        const endPointer = (e) => {
+          if (!this.isPointerDown) return;
+          this.isPointerDown = false;
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          const dur = performance.now() - downAt;
+          if (moved < 18 && dur < 420) {
+            this.handleTap(e.clientX, e.clientY);
+          }
+        };
+
+        this.canvas.addEventListener("pointerup", endPointer);
+        this.canvas.addEventListener("pointercancel", () => {
+          this.isPointerDown = false;
+        });
+
+        // 手机晃动唤起温柔飞雪
+        window.addEventListener("devicemotion", (e) => {
+          if (this.mode !== "bloomed") return;
+          const acc = e.accelerationIncludingGravity;
+          if (!acc) return;
+          const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+          const now = performance.now();
+          if (mag > 23 && now - this.lastShakeTime > 2600) {
+            this.lastShakeTime = now;
+            this.triggerSnowFlurry();
+          }
+        });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 🎬 页面交互流程编排：拆开手绘信封 -> 阅读手写贺卡 -> 逐笔生长手绘圣诞树
+     * ============================================================================
+     */
+    document.addEventListener("DOMContentLoaded", () => {
+      const canvas = document.getElementById("stage-canvas");
+      const envelopeStage = document.getElementById("envelope-stage");
+      const envelopeWrap = document.getElementById("envelope-wrap");
+      const cardModal = document.getElementById("card-modal");
+      const letterContent = document.getElementById("letter-content");
+      const growTreeBtn = document.getElementById("grow-tree-btn");
+      const growTreeLabel = document.getElementById("grow-tree-label");
+      const musicBtn = document.getElementById("music-btn");
+      const magicToast = document.getElementById("magic-toast");
+      const handTitleWrap = document.getElementById("hand-title-wrap");
+      const merrySvg = document.getElementById("merry-svg");
+      const treeSubtitle = document.getElementById("tree-subtitle");
+      const treeFooter = document.getElementById("tree-footer");
+      const gestureTip = document.getElementById("gesture-tip");
+      const reopenCardBtn = document.getElementById("reopen-card-btn");
+      const replayTreeBtn = document.getElementById("replay-tree-btn");
+
+      treeSubtitle.textContent = CARD_CONTENT.treeSubtitle;
+
+      let toastTimer = null;
+      function showMagicToast(text) {
+        magicToast.textContent = text;
+        magicToast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          magicToast.classList.remove("show");
+        }, 2200);
+      }
+
+      // 手写体 "Merry Christmas !" 逐笔书写动画控制（rAF 驱动，全平台 60fps 稳定不漏笔）
+      const merryStrokeItems = Array.from(merrySvg.querySelectorAll(".merry-stroke")).map((path) => ({
+        path,
+        len: path.getTotalLength()
+      }));
+      const merryDots = Array.from(merrySvg.querySelectorAll(".merry-dot"));
+      let titleRafId = 0;
+
+      function resetHandTitle() {
+        if (titleRafId) {
+          cancelAnimationFrame(titleRafId);
+          titleRafId = 0;
+        }
+        handTitleWrap.classList.remove("visible", "subtitle-on");
+        merryStrokeItems.forEach(({ path, len }) => {
+          path.style.strokeDasharray = `${len + 2}`;
+          path.style.strokeDashoffset = `${len + 2}`;
+        });
+        merryDots.forEach((dot) => dot.classList.remove("drawn"));
+      }
+
+      function playHandTitle() {
+        resetHandTitle();
+        handTitleWrap.classList.add("visible");
+
+        const startTime = performance.now();
+        const stepDelay = 42;
+        const strokeDur = 240;
+        const totalDur = (merryStrokeItems.length - 1) * stepDelay + strokeDur + 120;
+        const dotThresholds = [11 * stepDelay + 140, (merryStrokeItems.length - 1) * stepDelay + 140];
+
+        const tick = (now) => {
+          const elapsed = now - startTime;
+
+          merryStrokeItems.forEach(({ path, len }, idx) => {
+            const p = clamp((elapsed - idx * stepDelay) / strokeDur, 0, 1);
+            const eased = easeOutCubic(p);
+            path.style.strokeDashoffset = `${(len + 2) * (1 - eased)}`;
+          });
+
+          merryDots.forEach((dot, idx) => {
+            if (elapsed >= (dotThresholds[idx] || 650)) {
+              dot.classList.add("drawn");
+            }
+          });
+
+          if (elapsed >= totalDur - 80) {
+            handTitleWrap.classList.add("subtitle-on");
+          }
+
+          if (elapsed < totalDur) {
+            titleRafId = requestAnimationFrame(tick);
+          } else {
+            merryStrokeItems.forEach(({ path }) => {
+              path.style.strokeDashoffset = "0";
+            });
+            merryDots.forEach((dot) => dot.classList.add("drawn"));
+            handTitleWrap.classList.add("subtitle-on");
+            titleRafId = 0;
+          }
+        };
+
+        titleRafId = requestAnimationFrame(tick);
+      }
+
+      window.__resetHandTitle = resetHandTitle;
+      window.__playHandTitle = playHandTitle;
+      resetHandTitle();
+
+      const audio = new ChristmasAudioEngine();
+      const engine = new HandDrawnTreeEngine(canvas, audio, showMagicToast);
+
+      let hasGrownOnce = false;
+      let revealTimers = [];
+      let tipInterval = null;
+
+      const GESTURE_TIPS = [
+        "轻点树顶蓝星放烟花 · 轻点枝叶摇响小彩球",
+        "在空白画纸上点一点 · 添一朵手绘小烟花",
+        "手指滑过画纸 · 留下彩色蜡笔小星屑"
+      ];
+      let tipIdx = 0;
+
+      function startTipCarousel() {
+        if (tipInterval) return;
+        tipInterval = setInterval(() => {
+          gestureTip.classList.add("fading");
+          setTimeout(() => {
+            tipIdx = (tipIdx + 1) % GESTURE_TIPS.length;
+            gestureTip.textContent = GESTURE_TIPS[tipIdx];
+            gestureTip.classList.remove("fading");
+          }, 400);
+        }, 4600);
+      }
+
+      // 构建贺卡正文 DOM
+      function buildLetterDOM() {
+        letterContent.innerHTML = "";
+        const lines = [];
+
+        const sal = document.createElement("div");
+        sal.className = "letter-line letter-salutation";
+        sal.textContent = CARD_CONTENT.salutation;
+        letterContent.appendChild(sal);
+        lines.push(sal);
+
+        CARD_CONTENT.paragraphs.forEach((text) => {
+          const p = document.createElement("p");
+          p.className = "letter-line letter-paragraph";
+          p.textContent = text;
+          letterContent.appendChild(p);
+          lines.push(p);
+        });
+
+        const sign = document.createElement("div");
+        sign.className = "letter-line letter-signoff";
+        const strong = document.createElement("strong");
+        strong.textContent = CARD_CONTENT.signoffGreeting;
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = CARD_CONTENT.signoffName;
+        sign.appendChild(strong);
+        sign.appendChild(nameSpan);
+        letterContent.appendChild(sign);
+        lines.push(sign);
+
+        return lines;
+      }
+
+      const letterLines = buildLetterDOM();
+
+      function clearRevealTimers() {
+        revealTimers.forEach((id) => clearTimeout(id));
+        revealTimers = [];
+      }
+
+      function revealAllLinesImmediately() {
+        clearRevealTimers();
+        letterLines.forEach((el) => el.classList.add("revealed"));
+        growTreeBtn.classList.add("ready");
+      }
+
+      function playLetterReveal() {
+        clearRevealTimers();
+        letterLines.forEach((el) => el.classList.remove("revealed"));
+        growTreeBtn.classList.remove("ready");
+
+        letterLines.forEach((el, idx) => {
+          const id = setTimeout(() => {
+            el.classList.add("revealed");
+          }, 240 + idx * 430);
+          revealTimers.push(id);
+        });
+
+        const btnId = setTimeout(() => {
+          growTreeBtn.classList.add("ready");
+        }, 240 + letterLines.length * 430 + 140);
+        revealTimers.push(btnId);
+      }
+
+      letterContent.addEventListener("click", () => {
+        if (!growTreeBtn.classList.contains("ready")) {
+          revealAllLinesImmediately();
+        }
+      });
+
+      function requestMotionPermissionQuietly() {
+        try {
+          if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+            DeviceMotionEvent.requestPermission().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      // 1. 一镜到底「真实抽信放大」：翻盖 -> 信纸从夹层滑出 -> 无缝放大回正居中 -> 胶带轻落 -> 逐行浮现文字
+      let envelopeOpened = false;
+      envelopeWrap.addEventListener("click", () => {
+        if (envelopeOpened) return;
+        envelopeOpened = true;
+
+        audio.start();
+        audio.playEnvelopeOpen();
+        requestMotionPermissionQuietly();
+        musicBtn.classList.add("visible");
+
+        const sealEl = envelopeWrap.querySelector(".star-sticker-seal");
+        const rect = sealEl.getBoundingClientRect();
+        engine.spawnPastelConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+
+        const letterCardEl = document.getElementById("letter-card");
+        const peekEl = document.getElementById("envelope-letter-peek");
+
+        // 先定格当前悬浮帧的精确 transform，避免停掉 animation 时信封瞬间跳变闪烁！
+        const frozenTransform = window.getComputedStyle(envelopeWrap).transform;
+        envelopeWrap.style.animation = "none";
+        envelopeWrap.style.transform = frozenTransform !== "none" ? frozenTransform : "translateY(0px) rotate(0deg)";
+        void envelopeWrap.offsetWidth;
+
+        // 阶段一：揭开贴纸、平滑微落信封、翻开上盖，已在夹层里的实色信纸顺势滑出
+        envelopeStage.classList.add("opening");
+        envelopeWrap.classList.add("opening");
+        envelopeWrap.style.transform = "translateY(14px) rotate(0deg)";
+
+        setTimeout(() => {
+          audio.playPaperSlide();
+        }, 210);
+
+        // 阶段二：信纸滑出大半后，测量顶边中心，100% 实色无闪烁交接给真 #letter-card 并丝滑放大居中
+        setTimeout(() => {
+          const peekRect = peekEl.getBoundingClientRect();
+          const peekCenterX = peekRect.left + peekRect.width * 0.5;
+          const peekTopY = peekRect.top;
+
+          // instant-handoff 确保 #letter-card 本身瞬间 opacity:1 接棒，绝不出现半透明重影！
+          cardModal.classList.add("instant-handoff", "pulling-init", "tape-waiting", "active");
+          cardModal.setAttribute("aria-hidden", "false");
+          letterCardEl.style.transform = "none";
+          const targetRect = letterCardEl.getBoundingClientRect();
+
+          const targetCenterX = targetRect.left + targetRect.width * 0.5;
+          const targetTopY = targetRect.top;
+          const startScale = clamp(peekRect.width / Math.max(1, targetRect.width), 0.52, 0.92);
+          const dx = peekCenterX - targetCenterX;
+          const dy = peekTopY - targetTopY;
+
+          // 把真贺卡精确对齐到抽出的信纸位置（保持 -2° 微倾），瞬间无感替换
+          letterCardEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${startScale.toFixed(3)}) rotate(-2deg)`;
+          void letterCardEl.offsetWidth;
+
+          envelopeWrap.classList.add("handoff");
+          envelopeStage.classList.add("pulling-out");
+          envelopeWrap.style.transform = "translateY(58px) scale(0.92)";
+
+          // 开启过渡，真信纸优雅放大回正到屏幕中央，同时信封缓缓下沉退场
+          cardModal.classList.remove("pulling-init");
+          letterCardEl.style.transform = "";
+
+          // 阶段三：信纸落定中央，两角和纸胶带轻轻贴合，祝福正文逐行温柔浮现
+          setTimeout(() => {
+            cardModal.classList.remove("tape-waiting", "instant-handoff");
+            envelopeStage.classList.add("hidden");
+            playLetterReveal();
+          }, 460);
+        }, 780);
+      });
+
+      // 2. 点击贺卡底部按钮 -> 卡片柔和退场，同时手绘小黄星轻盈飞出落向树根开始生长
+      let isFoldingCard = false;
+      growTreeBtn.addEventListener("click", () => {
+        if (isFoldingCard) return;
+        if (hasGrownOnce) {
+          cardModal.classList.remove("active");
+          cardModal.setAttribute("aria-hidden", "true");
+          return;
+        }
+        isFoldingCard = true;
+
+        const btnRect = growTreeBtn.getBoundingClientRect();
+        const originX = btnRect.left + btnRect.width / 2;
+        const originY = btnRect.top + btnRect.height / 2;
+
+        // 卡片保持原本手绘纸质感柔和缩小淡出（同时立即释放画布上的小黄星）
+        audio.playPopNote(0.62);
+        cardModal.classList.add("folding-to-star");
+        cardModal.setAttribute("aria-hidden", "true");
+        treeFooter.classList.remove("visible");
+
+        engine.startTreeGrowth(originX, originY, () => {
+          hasGrownOnce = true;
+          growTreeLabel.textContent = "返回看圣诞树";
+          treeFooter.classList.add("visible");
+          startTipCarousel();
+        });
+
+        setTimeout(() => {
+          cardModal.style.transition = "none";
+          cardModal.style.opacity = "0";
+          cardModal.classList.remove("active", "folding-to-star");
+          void cardModal.offsetWidth;
+          cardModal.style.transition = "";
+          cardModal.style.opacity = "";
+          isFoldingCard = false;
+        }, 360);
+      });
+
+      // 3. 重看贺卡
+      reopenCardBtn.addEventListener("click", () => {
+        revealAllLinesImmediately();
+        growTreeLabel.textContent = "返回看圣诞树";
+        cardModal.classList.remove("dissolving", "folding-to-star", "tape-waiting", "instant-handoff");
+        cardModal.classList.add("active");
+        cardModal.setAttribute("aria-hidden", "false");
+      });
+
+      // 4. 重画生长
+      replayTreeBtn.addEventListener("click", () => {
+        treeFooter.classList.remove("visible");
+        engine.startTreeGrowth(window.innerWidth * 0.5, window.innerHeight * 0.34, () => {
+          treeFooter.classList.add("visible");
+        });
+      });
+
+      // 5. 右上角音乐静音切换
+      musicBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const muted = audio.toggleMute();
+        musicBtn.classList.toggle("muted", muted);
+        musicBtn.classList.toggle("playing", !muted);
+      });
+
+      // 6. 彩蛋：轻点底部手写体 "Merry Christmas !" 重写一遍并绽放两朵小烟花
+      merrySvg.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!handTitleWrap.classList.contains("visible")) return;
+        const rect = merrySvg.getBoundingClientRect();
+        playHandTitle();
+        audio.playPopNote(0.72);
+        engine.spawnTapDoodle(rect.left - 8, rect.top + rect.height * 0.45);
+        engine.spawnTapDoodle(rect.right + 8, rect.top + rect.height * 0.45);
+        engine.spawnPastelConfetti(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 18);
+      });
+    });
+  </script>
+</body>
+</html>
