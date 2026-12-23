@@ -780,17 +780,19 @@
       font-size: 15.2px;
       line-height: 1.78;
       color: var(--ink-main);
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       text-align: justify;
+      text-indent: 2em;
       letter-spacing: 0.03em;
     }
 
     .letter-signoff {
-      margin-top: 12px;
+      margin-top: 22px;
       text-align: right;
-      font-size: 13.5px;
+      font-size: 14.5px;
       line-height: 1.66;
       color: var(--ink-muted);
+      font-weight: 600;
     }
 
     .letter-signoff strong {
@@ -1226,14 +1228,16 @@
      * ============================================================================
      */
     const CARD_CONTENT = {
-      salutation: "To 我的好朋友：",
+      salutation: "To Potato：",
       paragraphs: [
-        "叮咚！趁着十二月的暖阳和雪花，把今年份的手绘圣诞贺卡准时派送到你手上。",
-        "这一年里很开心有许多一起说笑、分享日常的温暖时刻。无论忙碌还是平淡，都希望这张带着蜡笔温度的小贺卡，能替你把所有烦恼悄悄抹去。",
-        "亲手为你画一棵亮晶晶的圣诞树——愿新的一年里，你心里想的事都顺顺利利，健康、自由、开心，常常有好消息，我们也常常相聚！"
+        "圣诞快乐呀！",
+        "这份礼物我预谋了很久。我跟你说过我容易多想，所以我一直在想这样会不会让你觉得压力大，我很担心。",
+        "但是我后面又想了一下，送个礼物想这么多干嘛呢。对吧对吧。",
+        "今晚的平安夜，明天的圣诞节，希望你好好吃饭，好好睡觉，天天开心。",
+        "所以祝你在即将到来的圣诞节还有新年，勇敢且坚强，乐观且豁达。"
       ],
-      signoffGreeting: "圣诞快乐 & 平安喜乐",
-      signoffName: "你的朋友 · 冬日手绘敬上",
+      signoffGreeting: "",
+      signoffName: "From Orange",
       treeSubtitle: "愿岁岁常欢愉 · 年年皆胜意"
     };
 
@@ -4498,11 +4502,13 @@
 
         const sign = document.createElement("div");
         sign.className = "letter-line letter-signoff";
-        const strong = document.createElement("strong");
-        strong.textContent = CARD_CONTENT.signoffGreeting;
+        if (CARD_CONTENT.signoffGreeting) {
+          const strong = document.createElement("strong");
+          strong.textContent = CARD_CONTENT.signoffGreeting;
+          sign.appendChild(strong);
+        }
         const nameSpan = document.createElement("span");
         nameSpan.textContent = CARD_CONTENT.signoffName;
-        sign.appendChild(strong);
         sign.appendChild(nameSpan);
         letterContent.appendChild(sign);
         lines.push(sign);
